@@ -31,7 +31,7 @@ import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.Executors
 
-private data class VoiceDraft(val tipo: String, val valor: Double, val descricao: String)
+private data class VoiceDraft(val tipo: String, val valor: Double, val descricao: String, val dataTransacao: String)
 private data class VoiceCategory(val id: Int, val nome: String)
 
 /**
@@ -59,7 +59,7 @@ class CifraVoiceEntryActivity : Activity() {
     window.decorView.systemUiVisibility = 0
     buildInterface()
     textToSpeech = TextToSpeech(this) { result ->
-      if (result == TextToSpeech.SUCCESS) textToSpeech?.language = Locale("pt", "BR")
+      if (result == TextToSpeech.SUCCESS) textToSpeech?.setLanguage(Locale("pt", "BR"))
     }
 
     if (!hasWidgetSession()) {
@@ -141,7 +141,7 @@ class CifraVoiceEntryActivity : Activity() {
   private fun makeButton(label: String, backgroundColor: Int, textColor: Int): Button =
     Button(this).apply {
       text = label
-      isAllCaps = false
+      setAllCaps(false)
       textSize = 15f
       typeface = android.graphics.Typeface.DEFAULT_BOLD
       setTextColor(textColor)
@@ -333,7 +333,8 @@ class CifraVoiceEntryActivity : Activity() {
     val message = (if (currentDraft.tipo == "despesa") "Despesa" else "Receita") +
       "\nValor: " + formatCurrency(currentDraft.valor) +
       "\nDescrição: " + currentDraft.descricao +
-      "\nCategoria: " + category.nome
+      "\nCategoria: " + category.nome +
+      "\nData: " + formatDisplayDate(currentDraft.dataTransacao)
 
     statusView.text = "Confira os dados antes de salvar."
     speak(
@@ -370,7 +371,7 @@ class CifraVoiceEntryActivity : Activity() {
           put("valor", currentDraft.valor)
           put("tipo", currentDraft.tipo)
           put("descricao", currentDraft.descricao)
-          put("data_transacao", SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()))
+          put("data_transacao", currentDraft.dataTransacao)
         }.toString()
 
         val result = requestJson(
@@ -513,6 +514,22 @@ class CifraVoiceEntryActivity : Activity() {
       .replace("\\p{Mn}+".toRegex(), "")
       .lowercase(Locale.ROOT)
 
+  private fun dateForTranscript(transcript: String): String {
+    val offset = when {
+      Regex("\\banteontem\\b").containsMatchIn(transcript) -> -2
+      Regex("\\bontem\\b").containsMatchIn(transcript) -> -1
+      else -> 0
+    }
+    val calendar = java.util.Calendar.getInstance()
+    if (offset != 0) calendar.add(java.util.Calendar.DAY_OF_YEAR, offset)
+    return SimpleDateFormat("yyyy-MM-dd", Locale.US).format(calendar.time)
+  }
+
+  private fun formatDisplayDate(isoDate: String): String {
+    val parts = isoDate.split("-")
+    return if (parts.size == 3) parts[2] + "/" + parts[1] + "/" + parts[0] else isoDate
+  }
+
   private fun parseVoiceCommand(raw: String): Pair<VoiceDraft?, String?> {
     val transcript = normalize(raw)
       .replace(Regex("[!?;:]"), " ")
@@ -542,7 +559,7 @@ class CifraVoiceEntryActivity : Activity() {
     }
     if (amount > 99_999_999.99) return null to "O valor informado ultrapassa o limite aceito."
 
-    return VoiceDraft(if (expense) "despesa" else "receita", amount, description) to null
+    return VoiceDraft(if (expense) "despesa" else "receita", amount, description, dateForTranscript(transcript)) to null
   }
 
   private fun findAmount(transcript: String): Double? {
