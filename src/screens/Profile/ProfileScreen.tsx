@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import {
   View,
   Text,
@@ -75,6 +75,8 @@ export function ProfileScreen() {
   const [deletionConfirmation, setDeletionConfirmation] = useState('');
   const [deletionChallenge, setDeletionChallenge] = useState<AccountDeletionChallenge | null>(null);
   const [preparingGoogleDeletion, setPreparingGoogleDeletion] = useState(false);
+  const deletionFlowActiveRef = useRef(false);
+  const deletionChallengeRef = useRef<AccountDeletionChallenge | null>(null);
 
   const fullName = [user?.nome, user?.sobrenome].filter(Boolean).join(' ') || 'Usuário';
   const email = user?.email || '';
@@ -103,16 +105,23 @@ export function ProfileScreen() {
     setDialogError(null);
     setDialogBusy(false);
     if (kind === 'delete') {
+      deletionFlowActiveRef.current = true;
+      deletionChallengeRef.current = null;
       setDeletionPassword('');
       setDeletionConfirmation('');
       setDeletionChallenge(null);
       setPreparingGoogleDeletion(false);
+    } else {
+      deletionFlowActiveRef.current = false;
+      deletionChallengeRef.current = null;
     }
     setDialog(kind);
   }
 
   function closeDialog() {
     if (dialogBusy || preparingGoogleDeletion || googleDeletionLoading) return;
+    deletionFlowActiveRef.current = false;
+    deletionChallengeRef.current = null;
     setDialog(null);
     setDialogError(null);
     setDeletionPassword('');
@@ -138,11 +147,13 @@ export function ProfileScreen() {
   }
 
   async function confirmPasswordDeletion() {
-    if (!deletionPassword || deletionConfirmation.trim().toUpperCase() !== 'EXCLUIR') return;
+    if (!deletionFlowActiveRef.current || !deletionPassword || deletionConfirmation.trim().toUpperCase() !== 'EXCLUIR') return;
     setDialogBusy(true);
     setDialogError(null);
     try {
       await deleteAccount({ password: deletionPassword });
+      deletionFlowActiveRef.current = false;
+      deletionChallengeRef.current = null;
       setDialog(null);
     } catch (e) {
       setDialogError(
@@ -156,7 +167,12 @@ export function ProfileScreen() {
   }
 
   async function completeGoogleDeletion(idToken: string) {
-    if (!deletionChallenge || dialog !== 'delete') {
+    if (
+      !deletionFlowActiveRef.current ||
+      !deletionChallenge ||
+      deletionChallengeRef.current !== deletionChallenge ||
+      dialog !== 'delete'
+    ) {
       throw new Error('A confirmação expirou. Feche esta janela e tente novamente.');
     }
 
@@ -167,6 +183,8 @@ export function ProfileScreen() {
         googleIdToken: idToken,
         challengeToken: deletionChallenge.challengeToken,
       });
+      deletionFlowActiveRef.current = false;
+      deletionChallengeRef.current = null;
       setDialog(null);
     } finally {
       setDialogBusy(false);
@@ -179,6 +197,8 @@ export function ProfileScreen() {
     setDialogError(null);
     try {
       const challenge = await api.createAccountDeletionChallenge();
+      if (!deletionFlowActiveRef.current || dialog !== 'delete') return;
+      deletionChallengeRef.current = challenge;
       setDeletionChallenge(challenge);
     } catch (e) {
       setDialogError(
