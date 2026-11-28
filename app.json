@@ -67,7 +67,6 @@
       ]
     },
     "extra": {
-      "apiUrl": "http://10.0.2.2:3000/api",
       "eas": {
         "projectId": "c0b5f2ae-16c1-44ee-84ae-43d22b1078f7"
       }
