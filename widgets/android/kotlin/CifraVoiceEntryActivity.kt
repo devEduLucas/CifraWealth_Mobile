@@ -303,11 +303,15 @@ class CifraVoiceEntryActivity : Activity() {
           }
         }
       } catch (error: Exception) {
+        val sessionExpired = error is ApiRequestException && (error.status == 401 || error.status == 403)
         runOnUiThread {
           actionButton.isEnabled = true
-          actionButton.text = "Tentar novamente"
+          actionButton.text = if (sessionExpired) "Reconectar widget" else "Tentar novamente"
+          actionButton.setOnClickListener {
+            if (sessionExpired) openWidgetSettings() else startListening()
+          }
           statusView.text = error.message ?: "Não foi possível carregar suas categorias."
-          speak(statusView.text.toString())
+          speak(if (sessionExpired) "Abra o CifraWealth para reconectar o widget." else statusView.text.toString())
         }
       }
     }
