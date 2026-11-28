@@ -31,7 +31,6 @@ interface AccountDeletionDialogProps {
   error: string | null;
   onPrepareGoogle: () => void;
   onConfirmPassword: () => void;
-  onConfirmGoogle: () => void;
   onCancel: () => void;
 }
 
@@ -201,7 +200,6 @@ const createStyles = (colors: ThemeColors) =>
       color: colors.text,
       fontSize: 15,
     },
-    helperText: { color: colors.textSubtle, fontSize: 12, textAlign: 'center' },
     errorBox: {
       backgroundColor: colors.negativeBg,
       borderColor: colors.negative,
