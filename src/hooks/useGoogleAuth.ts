@@ -33,7 +33,8 @@ const FALLBACK_ERROR = 'Não foi possível iniciar o login com Google. Tente nov
 
 export function useGoogleAuth(
   onIdToken: (idToken: string) => Promise<void>,
-  onError: (message: string) => void
+  onError: (message: string) => void,
+  nonce?: string
 ) {
   // The request is loaded asynchronously by AuthSession. Do not discard it:
   // promptAsync must only run after request is ready.
@@ -48,6 +49,7 @@ export function useGoogleAuth(
       : {}),
     scopes: ['openid', 'profile', 'email'],
     selectAccount: true,
+    ...(nonce ? { extraParams: { nonce } } : {}),
   });
 
   const [loading, setLoading] = useState(false);
