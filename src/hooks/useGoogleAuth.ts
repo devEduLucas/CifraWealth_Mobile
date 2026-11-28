@@ -52,6 +52,12 @@ export function useGoogleAuth(
     ...(nonce ? { extraParams: { nonce } } : {}),
   });
 
+  // Durante uma confirmação com nonce, não permita usar um request antigo
+  // que ainda esteja sendo substituído pelo AuthSession.
+  const requestReady = Boolean(
+    request && (!nonce || request.extraParams?.nonce === nonce)
+  );
+
   const [loading, setLoading] = useState(false);
   const tokenRef = useRef(onIdToken);
   const errorRef = useRef(onError);
@@ -88,8 +94,8 @@ export function useGoogleAuth(
   }, [response]);
 
   const start = useCallback(async () => {
-    if (!request) {
-      errorRef.current('O login do Google ainda está sendo preparado. Tente novamente em alguns segundos.');
+    if (!requestReady || !request) {
+      errorRef.current('A confirmação do Google ainda está sendo preparada. Tente novamente em alguns segundos.');
       return;
     }
 
@@ -106,7 +112,7 @@ export function useGoogleAuth(
       errorRef.current(err instanceof Error && err.message ? err.message : FALLBACK_ERROR);
       setLoading(false);
     }
-  }, [request, promptAsync]);
+  }, [request, requestReady, promptAsync]);
 
-  return { start, loading, ready: Boolean(request) };
+  return { start, loading, ready: requestReady };
 }
