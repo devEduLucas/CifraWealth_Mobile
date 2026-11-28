@@ -2,28 +2,35 @@ import { Platform } from 'react-native';
 
 declare const process: any;
 
-// O backend do CifraWealth roda por padrão na porta 3000 com prefixo /api
-const getLocalHostUrl = () => {
+const DEFAULT_BACKEND_PORT = 3000;
+
+// O backend local usa a porta 3000 e o prefixo /api.
+function getLocalHostUrl(): string {
   if (Platform.OS === 'android') {
-    // 10.0.2.2 é o alias do emulador Android para o localhost do computador
-    return 'http://10.0.2.2:8000/api';
+    // 10.0.2.2 encaminha o emulador Android para o localhost do computador.
+    return `http://10.0.2.2:${DEFAULT_BACKEND_PORT}/api`;
   }
-  // No iOS Simulator, Web ou via USB com adb reverse
-  return 'http://localhost:8000/api';
-};
 
-const rawUrl =
-  (typeof process !== 'undefined' && process.env?.EXPO_PUBLIC_API_URL) || getLocalHostUrl();
+  // iOS Simulator e Web executados no mesmo computador.
+  return `http://localhost:${DEFAULT_BACKEND_PORT}/api`;
+}
 
-// Garante que a URL esteja sempre limpa e válida (sem erros como 8000api ou barras duplicadas)
+// Expo injeta EXPO_PUBLIC_API_URL no bundle. Em aparelho físico, configure
+// essa variável com o IP local do computador (ex.: http://192.168.1.10:3000/api).
+const configuredApiUrl =
+  typeof process !== 'undefined' ? process.env.EXPO_PUBLIC_API_URL : undefined;
+
+const rawUrl = configuredApiUrl?.trim() || getLocalHostUrl();
+
 export const API_BASE_URL = (() => {
   let url = String(rawUrl).trim().replace(/\/+$/, '');
-  // Corrige se ficou sem barra entre a porta e api (ex: localhost:3000api -> localhost:3000/api)
+
+  // Corrige URLs digitadas sem a barra antes de "api" (ex.: :3000api).
   url = url.replace(/(:[0-9]+)(api)/i, '$1/$2');
+
   if (!url.endsWith('/api')) {
     url = `${url}/api`;
   }
+
   return url;
 })();
-
-

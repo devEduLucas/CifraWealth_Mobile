@@ -23,32 +23,46 @@ Aplicativo mobile de gestão financeira pessoal e controle patrimonial desenvolv
 ## 🚀 Como Executar o App Mobile
 
 ### 1. Pré-requisitos
-* Node.js 18+ instalado
-* Expo CLI (`npm install -g expo-cli`)
-* Aplicativo **Expo Go** instalado no celular físico (iOS ou Android) OU emulador Android Studio / Simulador Xcode
+- Node.js 18+ instalado
+- Dependências instaladas com `npm ci`
+- Aplicativo **Expo Go** para fluxos compatíveis ou emulador Android Studio
+- Backend local iniciado na porta 3000 ou URL pública configurada
 
 ### 2. Instalação das Dependências
-Na pasta `cifra_mobile`:
+
+Na raiz do repositório:
+
 ```bash
-cd cifra_mobile
-npm install
+npm ci
 ```
 
 ### 3. Configurar a Conexão com o Backend
-O app conecta-se diretamente ao backend do CifraWealth via `src/services/config.ts`.
 
-* **Emulador Android**: Usa `http://10.0.2.2:3333` por padrão (mapeia o localhost da máquina).
-* **Simulador iOS**: Usa `http://localhost:3333`.
-* **Dispositivo Físico**: Altere em `src/services/config.ts` ou crie um arquivo `.env` com seu IP local na rede Wi-Fi:
-  ```env
-  EXPO_PUBLIC_API_URL=http://192.168.1.X:3333
-  ```
+O cliente HTTP usa `EXPO_PUBLIC_API_URL`, quando definida. Sem essa variável, o app utiliza estes endereços locais:
+
+- **Emulador Android:** `http://10.0.2.2:3000/api` (acessa o localhost do computador).
+- **iOS Simulator ou Web no computador:** `http://localhost:3000/api`.
+- **Celular Android físico:** informe o IP local do computador na rede Wi-Fi, por exemplo `http://192.168.1.10:3000/api`.
+
+No Git Bash do Windows, para iniciar o Expo em um celular físico, substitua o IP pelo endereço IPv4 do computador:
+
+```bash
+EXPO_PUBLIC_API_URL=http://192.168.1.10:3000/api npx expo start
+```
+
+O celular e o computador precisam estar na mesma rede, e o firewall do Windows deve permitir conexões na porta 3000. Não coloque IPs locais ou segredos em arquivos versionados.
+
+O perfil EAS `preview` já define a URL HTTPS pública do backend de produção. Essa configuração é independente do fallback usado durante o desenvolvimento local.
 
 ### 4. Iniciar o App
+
 ```bash
 npx expo start
 ```
-Escaneie o QR Code com o aplicativo Expo Go ou pressione `a` para Android / `i` para iOS.
+
+Use `a` para abrir no emulador Android ou leia o QR Code com um dispositivo compatível.
+
+---
 
 ---
 
