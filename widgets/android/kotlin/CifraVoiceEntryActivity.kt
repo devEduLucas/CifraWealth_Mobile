@@ -635,12 +635,19 @@ class CifraVoiceEntryActivity : Activity() {
         runOnUiThread {
           actionButton.isEnabled = true
           selectedCategory = created
+          QuickWidgetSecureStore.setLastStatus(this, "Categoria " + created.nome + " criada.")
+          CifraQuickWidgetProvider.updateAll(this)
           statusView.text = "Categoria criada. Confira o lançamento."
           speak("Categoria " + created.nome + " criada. Confira os dados.")
           confirmDraft()
         }
       } catch (error: Exception) {
         val sessionExpired = error is ApiRequestException && (error.status == 401 || error.status == 403)
+        if (sessionExpired) {
+          val token = QuickWidgetSecureStore.readSessionToken(this)
+          if (!token.isNullOrBlank()) QuickWidgetSecureStore.clearSessionTokenIfMatches(this, token)
+          CifraQuickWidgetProvider.updateAll(this)
+        }
         runOnUiThread {
           actionButton.isEnabled = true
           statusView.text = error.message ?: "Não foi possível criar a categoria."
