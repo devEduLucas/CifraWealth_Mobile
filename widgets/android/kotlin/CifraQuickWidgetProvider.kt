@@ -41,7 +41,7 @@ class CifraQuickWidgetProvider : AppWidgetProvider() {
       views.setTextViewText(
         R.id.cifra_quick_widget_hint,
         if (!hasSession) "Abra o app para conectar o widget"
-        else if (favorites.length() == 0) "Adicione seus favoritos no aplicativo"
+        else if (favorites.length() == 0) "Falar com Cifra ou configure favoritos"
         else "Use Falar com Cifra ou toque num favorito"
       )
       views.setTextViewText(R.id.cifra_quick_widget_status, QuickWidgetSecureStore.readLastStatus(context))
