@@ -146,27 +146,51 @@ function parsePortugueseNumberWords(tokens: string[]): number | null {
 }
 
 function findAmount(transcript: string): number | null {
-  const numericMatch = transcript.match(/\b(\d+(?:\.\d{3})*(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(milhao|milhoes|mil)?\b/);
-  if (numericMatch?.[1]) {
-    const amount = parseBrazilianNumber(numericMatch[1], numericMatch[2]);
-    if (amount !== null) return amount;
+  const numericPattern = '(?:\\d{1,3}(?:\\.\\d{3})+(?:,\\d{1,2})?|\\d+(?:[,.]\\d{1,2})?)';
+  const scalePattern = '(?:\\s*(mil|milhao|milhoes))?';
+
+  // A moeda explícita define qual número representa o valor: R$ 15,90 ou 15,90 reais.
+  const currencyPrefix = transcript.match(
+    new RegExp('\\br\\$\\s*(' + numericPattern + ')' + scalePattern + '\\b')
+  );
+  if (currencyPrefix?.[1]) {
+    return parseBrazilianNumber(currencyPrefix[1], currencyPrefix[2]);
   }
 
-  const tokens = transcript.split(/\s+/);
+  const currencySuffix = transcript.match(
+    new RegExp('\\b(' + numericPattern + ')' + scalePattern + '\\s*(?:real|reais)\\b')
+  );
+  if (currencySuffix?.[1]) {
+    return parseBrazilianNumber(currencySuffix[1], currencySuffix[2]);
+  }
+
+  const tokens = transcript
+    .split(/\s+/)
+    .map((token) => token.replace(/[.!?;:]+$/, ''));
   const currencyIndex = tokens.findIndex((token) => token === 'real' || token === 'reais');
-  if (currencyIndex < 0) return null;
 
-  const beforeCurrency = tokens.slice(0, currencyIndex);
-  let start = beforeCurrency.length;
-  while (
-    start > 0 &&
-    (NUMBER_WORDS.has(beforeCurrency[start - 1] ?? '') || beforeCurrency[start - 1] === 'e')
-  ) {
-    start -= 1;
+  if (currencyIndex >= 0) {
+    const beforeCurrency = tokens.slice(0, currencyIndex);
+    let start = beforeCurrency.length;
+    while (
+      start > 0 &&
+      (NUMBER_WORDS.has(beforeCurrency[start - 1] ?? '') || beforeCurrency[start - 1] === 'e')
+    ) {
+      start -= 1;
+    }
+
+    const amountTokens = beforeCurrency.slice(start);
+    return parsePortugueseNumberWords(amountTokens);
   }
 
-  const amountTokens = beforeCurrency.slice(start);
-  return parsePortugueseNumberWords(amountTokens);
+  // Sem marcador monetário, só usamos o número se a frase tiver exatamente um.
+  // Havendo quantidade + valor (ou mais de um número), evitamos adivinhar.
+  const numericMatches = Array.from(
+    transcript.matchAll(new RegExp('\\b(' + numericPattern + ')' + scalePattern + '\\b', 'g'))
+  );
+  if (numericMatches.length !== 1 || !numericMatches[0]?.[1]) return null;
+
+  return parseBrazilianNumber(numericMatches[0][1], numericMatches[0][2]);
 }
 
 function findActionIndex(transcript: string, actions: string[]): number {
@@ -206,7 +230,7 @@ export function parseVoiceTransactionCommand(rawTranscript: string): VoiceTransa
     return { success: false, message: 'Não recebemos uma frase para interpretar. Tente falar novamente.' };
   }
 
-  const transcript = normalize(raw).replace(/[.,!?;:]/g, ' ').replace(/\s+/g, ' ').trim();
+  const transcript = normalize(raw).replace(/[!?;:]/g, ' ').replace(/\s+/g, ' ').trim();
   const expenseIndex = findActionIndex(transcript, EXPENSE_ACTIONS);
   const incomeIndex = findActionIndex(transcript, INCOME_ACTIONS);
 
