@@ -12,6 +12,7 @@ import {
 import { KeyRound } from 'lucide-react-native';
 import { Button } from '../common/Button';
 import { GoogleDeletionAction } from './GoogleDeletionAction';
+import { GoogleIcon } from '../icons/GoogleIcon';
 import { AuthMethod } from '../../types';
 import { radii, spacing, ThemeColors, useColors } from '../../theme';
 
