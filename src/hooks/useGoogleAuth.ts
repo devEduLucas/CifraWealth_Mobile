@@ -33,7 +33,8 @@ const FALLBACK_ERROR = 'Não foi possível iniciar o login com Google. Tente nov
 
 export function useGoogleAuth(
   onIdToken: (idToken: string) => Promise<void>,
-  onError: (message: string) => void
+  onError: (message: string) => void,
+  nonce?: string
 ) {
   // The request is loaded asynchronously by AuthSession. Do not discard it:
   // promptAsync must only run after request is ready.
@@ -48,7 +49,14 @@ export function useGoogleAuth(
       : {}),
     scopes: ['openid', 'profile', 'email'],
     selectAccount: true,
+    ...(nonce ? { extraParams: { nonce } } : {}),
   });
+
+  // Durante uma confirmação com nonce, não permita usar um request antigo
+  // que ainda esteja sendo substituído pelo AuthSession.
+  const requestReady = Boolean(
+    request && (!nonce || request.extraParams?.nonce === nonce)
+  );
 
   const [loading, setLoading] = useState(false);
   const tokenRef = useRef(onIdToken);
@@ -86,8 +94,8 @@ export function useGoogleAuth(
   }, [response]);
 
   const start = useCallback(async () => {
-    if (!request) {
-      errorRef.current('O login do Google ainda está sendo preparado. Tente novamente em alguns segundos.');
+    if (!requestReady || !request) {
+      errorRef.current('A confirmação do Google ainda está sendo preparada. Tente novamente em alguns segundos.');
       return;
     }
 
@@ -104,7 +112,7 @@ export function useGoogleAuth(
       errorRef.current(err instanceof Error && err.message ? err.message : FALLBACK_ERROR);
       setLoading(false);
     }
-  }, [request, promptAsync]);
+  }, [request, requestReady, promptAsync]);
 
-  return { start, loading, ready: Boolean(request) };
+  return { start, loading, ready: requestReady };
 }

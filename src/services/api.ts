@@ -1,9 +1,11 @@
 import { API_BASE_URL } from './config';
 import { storage } from './storage';
 import {
+  AccountDeletionChallenge,
   AuthResponse,
   Category,
   CategoryInput,
+  DeleteAccountCredentials,
   DashboardData,
   DetailedReportResponse,
   FinancialGoal,
@@ -77,8 +79,18 @@ async function request<T>(
 
 export const api = {
   // --- AUTENTICAÇÃO ---
-  async deleteAccount(): Promise<{ message: string }> {
-    return request<{ message: string }>('/users/me', { method: 'DELETE' });
+  async createAccountDeletionChallenge(): Promise<AccountDeletionChallenge> {
+    return request<AccountDeletionChallenge>('/users/me/deletion-challenge', {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
+  },
+
+  async deleteAccount(credentials: DeleteAccountCredentials): Promise<{ message: string }> {
+    return request<{ message: string }>('/users/me', {
+      method: 'DELETE',
+      body: JSON.stringify(credentials),
+    });
   },
 
   async login(email: string, senha: string): Promise<AuthResponse> {
@@ -222,10 +234,8 @@ export const api = {
     });
   },
 
-  async deleteTransaction(id: number): Promise<{ message: string }> {
-    return request<{ message: string }>(`/transactions/${id}`, {
-      method: 'DELETE',
-    });
+  async deleteTransaction(id: number): Promise<void> {
+    await request<void>(`/transactions/${id}`, { method: 'DELETE' });
   },
 
   async importBankStatement(fileName: string, content: string): Promise<{ total: number; imported: number; duplicates: number; pendingReview: number }> {
@@ -288,10 +298,8 @@ export const api = {
     });
   },
 
-  async deleteCategory(id: number): Promise<{ message: string }> {
-    return request<{ message: string }>(`/categories/${id}`, {
-      method: 'DELETE',
-    });
+  async deleteCategory(id: number): Promise<void> {
+    await request<void>(`/categories/${id}`, { method: 'DELETE' });
   },
 
   // --- METAS FINANCEIRAS ---
@@ -320,10 +328,8 @@ export const api = {
     });
   },
 
-  async deleteGoal(id: number): Promise<{ message: string }> {
-    return request<{ message: string }>(`/goals/${id}`, {
-      method: 'DELETE',
-    });
+  async deleteGoal(id: number): Promise<void> {
+    await request<void>(`/goals/${id}`, { method: 'DELETE' });
   },
 
   // --- RELATÓRIOS ---

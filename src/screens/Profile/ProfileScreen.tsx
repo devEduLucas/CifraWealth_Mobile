@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import {
   View,
   Text,
@@ -28,10 +28,12 @@ import { spacing, radii, useColors, useTheme, ThemeColors } from '../../theme';
 import { Card } from '../../components/common/Card';
 import { Button } from '../../components/common/Button';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
+import { AccountDeletionDialog } from '../../components/profile/AccountDeletionDialog';
 import { GoogleIcon } from '../../components/icons/GoogleIcon';
 import { useAuth } from '../../hooks/useAuth';
+import { api } from '../../services/api';
 import { storage } from '../../services/storage';
-import { ProfileStyle } from '../../types';
+import { AccountDeletionChallenge, ProfileStyle } from '../../types';
 
 const PALETTE = [
   { name: 'Azul', value: '#2563EB' },
@@ -69,6 +71,12 @@ export function ProfileScreen() {
   const [dialog, setDialog] = useState<'logout' | 'delete' | null>(null);
   const [dialogBusy, setDialogBusy] = useState(false);
   const [dialogError, setDialogError] = useState<string | null>(null);
+  const [deletionPassword, setDeletionPassword] = useState('');
+  const [deletionConfirmation, setDeletionConfirmation] = useState('');
+  const [deletionChallenge, setDeletionChallenge] = useState<AccountDeletionChallenge | null>(null);
+  const [preparingGoogleDeletion, setPreparingGoogleDeletion] = useState(false);
+  const deletionFlowActiveRef = useRef(false);
+  const deletionChallengeRef = useRef<AccountDeletionChallenge | null>(null);
 
   const fullName = [user?.nome, user?.sobrenome].filter(Boolean).join(' ') || 'Usuário';
   const email = user?.email || '';
@@ -95,25 +103,111 @@ export function ProfileScreen() {
 
   function openDialog(kind: 'logout' | 'delete') {
     setDialogError(null);
+    setDialogBusy(false);
+    if (kind === 'delete') {
+      deletionFlowActiveRef.current = true;
+      deletionChallengeRef.current = null;
+      setDeletionPassword('');
+      setDeletionConfirmation('');
+      setDeletionChallenge(null);
+      setPreparingGoogleDeletion(false);
+    } else {
+      deletionFlowActiveRef.current = false;
+      deletionChallengeRef.current = null;
+    }
     setDialog(kind);
   }
 
-  async function confirmDialog() {
+  function closeDialog() {
+    if (dialogBusy || preparingGoogleDeletion) return;
+    deletionFlowActiveRef.current = false;
+    deletionChallengeRef.current = null;
+    setDialog(null);
+    setDialogError(null);
+    setDeletionPassword('');
+    setDeletionConfirmation('');
+    setDeletionChallenge(null);
+  }
+
+  async function confirmLogout() {
     setDialogBusy(true);
     setDialogError(null);
     try {
-      if (dialog === 'logout') await logout();
-      else await deleteAccount();
-      // Com sucesso a sessão some e esta tela é desmontada
+      await logout();
+      setDialog(null);
     } catch (e) {
       setDialogError(
         e instanceof Error && e.message
           ? e.message
-          : dialog === 'delete'
-            ? 'Não foi possível excluir a conta. Tente novamente.'
-            : 'Não foi possível encerrar a sessão. Tente novamente.'
+          : 'Não foi possível encerrar a sessão. Tente novamente.'
       );
+    } finally {
       setDialogBusy(false);
+    }
+  }
+
+  async function confirmPasswordDeletion() {
+    if (!deletionFlowActiveRef.current || !deletionPassword || deletionConfirmation.trim().toUpperCase() !== 'EXCLUIR') return;
+    setDialogBusy(true);
+    setDialogError(null);
+    try {
+      await deleteAccount({ password: deletionPassword });
+      deletionFlowActiveRef.current = false;
+      deletionChallengeRef.current = null;
+      setDialog(null);
+    } catch (e) {
+      setDialogError(
+        e instanceof Error && e.message
+          ? e.message
+          : 'Não foi possível excluir a conta. Confira sua senha e tente novamente.'
+      );
+    } finally {
+      setDialogBusy(false);
+    }
+  }
+
+  async function completeGoogleDeletion(idToken: string) {
+    if (
+      !deletionFlowActiveRef.current ||
+      !deletionChallenge ||
+      deletionChallengeRef.current !== deletionChallenge ||
+      dialog !== 'delete'
+    ) {
+      throw new Error('A confirmação expirou. Feche esta janela e tente novamente.');
+    }
+
+    setDialogBusy(true);
+    setDialogError(null);
+    try {
+      await deleteAccount({
+        googleIdToken: idToken,
+        challengeToken: deletionChallenge.challengeToken,
+      });
+      deletionFlowActiveRef.current = false;
+      deletionChallengeRef.current = null;
+      setDialog(null);
+    } finally {
+      setDialogBusy(false);
+    }
+  }
+
+  async function prepareGoogleDeletion() {
+    if (deletionConfirmation.trim().toUpperCase() !== 'EXCLUIR') return;
+    setPreparingGoogleDeletion(true);
+    setDialogError(null);
+    try {
+      const challenge = await api.createAccountDeletionChallenge();
+      if (!deletionFlowActiveRef.current || dialog !== 'delete') return;
+      deletionChallengeRef.current = challenge;
+      setDeletionChallenge(challenge);
+    } catch (e) {
+      setDialogError(
+        e instanceof Error && e.message
+          ? e.message
+          : 'Não foi possível preparar a confirmação Google. Tente novamente.'
+      );
+    } finally {
+      setPreparingGoogleDeletion(false);
     }
   }
 
@@ -238,20 +332,26 @@ export function ProfileScreen() {
         confirmLabel="Encerrar"
         loading={dialogBusy}
         error={dialogError}
-        onConfirm={confirmDialog}
-        onCancel={() => setDialog(null)}
+        onConfirm={confirmLogout}
+        onCancel={closeDialog}
       />
-      <ConfirmDialog
+      <AccountDeletionDialog
         visible={dialog === 'delete'}
-        title="Excluir conta"
-        message="Todos os seus dados (transações, categorias e metas) serão apagados permanentemente. Esta ação não pode ser desfeita."
-        confirmLabel="Excluir conta"
-        destructive
-        confirmWord="EXCLUIR"
+        authMethod={authMethod}
+        password={deletionPassword}
+        onPasswordChange={setDeletionPassword}
+        confirmation={deletionConfirmation}
+        onConfirmationChange={setDeletionConfirmation}
         loading={dialogBusy}
+        preparingGoogle={preparingGoogleDeletion}
+        googleChallengeReady={Boolean(deletionChallenge)}
+        googleNonce={deletionChallenge?.nonce ?? null}
+        onGoogleIdToken={completeGoogleDeletion}
+        onGoogleError={setDialogError}
         error={dialogError}
-        onConfirm={confirmDialog}
-        onCancel={() => setDialog(null)}
+        onPrepareGoogle={prepareGoogleDeletion}
+        onConfirmPassword={confirmPasswordDeletion}
+        onCancel={closeDialog}
       />
 
       {/* Editor de personalização */}

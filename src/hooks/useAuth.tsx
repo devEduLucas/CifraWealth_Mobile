@@ -2,7 +2,7 @@ import { useState, useEffect, createContext, useContext, ReactNode } from 'react
 import { Platform } from 'react-native';
 import { storage } from '../services/storage';
 import { api } from '../services/api';
-import { AuthMethod, User } from '../types';
+import { AuthMethod, DeleteAccountCredentials, User } from '../types';
 import { API_BASE_URL } from '../services/config';
 import {
   clearCifraWidgetAccess,
@@ -18,7 +18,7 @@ interface AuthContextData {
   login: (email: string, pass: string, remember?: boolean) => Promise<void>;
   loginWithGoogle: (idToken: string) => Promise<void>;
   logout: () => Promise<void>;
-  deleteAccount: () => Promise<void>;
+  deleteAccount: (credentials: DeleteAccountCredentials) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextData>({} as AuthContextData);
@@ -142,9 +142,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }
 
-  async function deleteAccount() {
-    await api.deleteAccount();
-    if (user) await storage.clearProfileStyle(user.id_usuario);
+  async function deleteAccount(credentials: DeleteAccountCredentials) {
+    await api.deleteAccount(credentials);
+
+    // A exclusão remota já foi concluída. Falhas na limpeza local de preferências
+    // não devem manter o usuário autenticado em uma conta que não existe mais.
+    if (user) {
+      try {
+        await storage.clearProfileStyle(user.id_usuario);
+      } catch (error) {
+        console.warn('[CifraWealth] Não foi possível limpar a personalização local do perfil:', error);
+      }
+    }
+
     await logout();
   }
 
