@@ -967,7 +967,7 @@ class CifraVoiceEntryActivity : Activity() {
       "eu", "gastei", "paguei", "comprei", "desembolsei", "saquei", "retirei",
       "enviei", "transferi", "recebi", "ganhei", "entrou", "depositaram",
       "vendi", "fiz", "foi", "lance", "lancar", "registrar", "registra",
-      "despesa", "receita", "compra", "pix", "transferencia",
+      "despesa", "receita", "compra", "pix", "transferencia", "categoria",
       "real", "reais", "r$", "centavo", "centavos", "de", "do", "da", "dos",
       "das", "no", "na", "nos", "nas", "em", "com", "para", "pra", "por",
       "a", "o", "as", "os", "um", "uma", "uns", "umas", "hoje", "ontem",
