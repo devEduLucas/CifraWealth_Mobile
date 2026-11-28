@@ -514,7 +514,7 @@ class CifraVoiceEntryActivity : Activity() {
       var score = 0
       var reason = "O nome da categoria combina com a descrição."
 
-      if (categoryName.isNotBlank() && signal.contains(categoryName)) {
+      if (categoryName.isNotBlank() && Regex("\\b" + Regex.escape(categoryName) + "\\b").containsMatchIn(signal)) {
         score += 20
         reason = "Você mencionou o nome da categoria na frase."
       }
