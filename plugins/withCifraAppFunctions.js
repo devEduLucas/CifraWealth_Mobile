@@ -4,19 +4,20 @@ const {
   withAndroidManifest,
   withAppBuildGradle,
   withDangerousMod,
+  withGradleProperties,
   withProjectBuildGradle,
 } = require("@expo/config-plugins");
 
-const KSP_VERSION = "2.3.7";
-const APP_FUNCTIONS_VERSION = "1.0.0";
-const SERVICE_SUFFIX = ".widgets.CifraWealthAppFunctionService";
+const KSP_VERSION = "2.3.14";
+const APP_FUNCTIONS_VERSION = "1.0.0-rc01";
+const SERVICE_NAME_SUFFIX = ".assistant.CifraWealthAppFunctionService";
 
 function withKspClasspath(config) {
   return withProjectBuildGradle(config, (modConfig) => {
     const contents = modConfig.modResults.contents;
     const dependency = `classpath("com.google.devtools.ksp:symbol-processing-gradle-plugin:${KSP_VERSION}")`;
 
-    if (!contents.includes("com.google.devtools.ksp:symbol-processing-gradle-plugin")) {
+    if (!contents.includes("symbol-processing-gradle-plugin")) {
       const dependenciesBlock = /dependencies\s*\{/;
       if (!dependenciesBlock.test(contents)) {
         throw new Error("CifraWealth AppFunctions could not find the root Gradle dependencies block.");
@@ -30,12 +31,12 @@ function withKspClasspath(config) {
   });
 }
 
-function withAppFunctionDependencies(config) {
+function withKspAndAppFunctions(config) {
   return withAppBuildGradle(config, (modConfig) => {
     let contents = modConfig.modResults.contents;
+    const kotlinPlugin = 'apply plugin: "org.jetbrains.kotlin.android"';
 
     if (!contents.includes('apply plugin: "com.google.devtools.ksp"')) {
-      const kotlinPlugin = 'apply plugin: "org.jetbrains.kotlin.android"';
       if (!contents.includes(kotlinPlugin)) {
         throw new Error("CifraWealth AppFunctions could not find the Kotlin Android plugin declaration.");
       }
@@ -61,6 +62,15 @@ function withAppFunctionDependencies(config) {
   });
 }
 
+function withKotlinVersion(config) {
+  return withGradleProperties(config, (modConfig) => {
+    const existing = modConfig.modResults.find((property) => property.type === "property" && property.key === "android.kotlinVersion");
+    if (existing) existing.value = "2.3.21";
+    else modConfig.modResults.push({ type: "property", key: "android.kotlinVersion", value: "2.3.21" });
+    return modConfig;
+  });
+}
+
 function withAppFunctionManifest(config) {
   return withAndroidManifest(config, (modConfig) => {
     const manifest = modConfig.modResults.manifest;
@@ -77,7 +87,7 @@ function withAppFunctionManifest(config) {
       throw new Error("CifraWealth AppFunctions could not find the Android application manifest entry.");
     }
 
-    const serviceName = packageName + SERVICE_SUFFIX;
+    const serviceName = packageName + SERVICE_NAME_SUFFIX;
     application.service ??= [];
     if (!application.service.some((service) => service.$?.["android:name"] === serviceName)) {
       application.service.push({
@@ -120,7 +130,6 @@ function withAppFunctionManifest(config) {
         },
       });
     }
-
     return modConfig;
   });
 }
@@ -145,7 +154,7 @@ function withAppFunctionFiles(config) {
         "main",
         "java",
         packagePath,
-        "widgets"
+        "assistant"
       );
       const xmlTarget = path.join(platformProjectRoot, "app", "src", "main", "res", "xml");
 
@@ -158,7 +167,7 @@ function withAppFunctionFiles(config) {
       );
       fs.writeFileSync(
         path.join(kotlinTarget, "CifraWealthAppFunctionService.kt"),
-        kotlinSource.replaceAll("__PACKAGE__", packageName + ".widgets")
+        kotlinSource.replaceAll("__PACKAGE__", packageName + ".assistant")
       );
 
       fs.copyFileSync(
@@ -173,7 +182,8 @@ function withAppFunctionFiles(config) {
 
 module.exports = function withCifraAppFunctions(config) {
   config = withKspClasspath(config);
-  config = withAppFunctionDependencies(config);
+  config = withKotlinVersion(config);
+  config = withKspAndAppFunctions(config);
   config = withAppFunctionManifest(config);
   config = withAppFunctionFiles(config);
   return config;
