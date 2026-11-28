@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { KeyRound } from 'lucide-react-native';
 import { Button } from '../common/Button';
-import { GoogleIcon } from '../icons/GoogleIcon';
+import { GoogleDeletionAction } from './GoogleDeletionAction';
 import { AuthMethod } from '../../types';
 import { radii, spacing, ThemeColors, useColors } from '../../theme';
 
@@ -25,8 +25,9 @@ interface AccountDeletionDialogProps {
   loading: boolean;
   preparingGoogle: boolean;
   googleChallengeReady: boolean;
-  googleReady: boolean;
-  googleLoading: boolean;
+  googleNonce: string | null;
+  onGoogleIdToken: (idToken: string) => Promise<void>;
+  onGoogleError: (message: string) => void;
   error: string | null;
   onPrepareGoogle: () => void;
   onConfirmPassword: () => void;
@@ -44,19 +45,19 @@ export function AccountDeletionDialog({
   loading,
   preparingGoogle,
   googleChallengeReady,
-  googleReady,
-  googleLoading,
+  googleNonce,
+  onGoogleIdToken,
+  onGoogleError,
   error,
   onPrepareGoogle,
   onConfirmPassword,
-  onConfirmGoogle,
   onCancel,
 }: AccountDeletionDialogProps) {
   const colors = useColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const isGoogleAccount = authMethod === 'google';
   const confirmationValid = confirmation.trim().toUpperCase() === 'EXCLUIR';
-  const busy = loading || preparingGoogle || googleLoading;
+  const busy = loading || preparingGoogle;
 
   return (
     <Modal
@@ -113,18 +114,13 @@ export function AccountDeletionDialog({
                   loading={preparingGoogle}
                   disabled={!confirmationValid || busy}
                 />
-              ) : (
-                <Button
-                  title="Continuar com Google"
-                  variant="secondary"
-                  icon={<GoogleIcon size={18} />}
-                  onPress={onConfirmGoogle}
-                  loading={googleLoading}
-                  disabled={!confirmationValid || !googleReady || busy}
+              ) : googleNonce ? (
+                <GoogleDeletionAction
+                  nonce={googleNonce}
+                  disabled={!confirmationValid || busy}
+                  onIdToken={onGoogleIdToken}
+                  onError={onGoogleError}
                 />
-              )}
-              {googleChallengeReady && !googleReady ? (
-                <Text style={styles.helperText}>Preparando a confirmação segura do Google…</Text>
               ) : null}
             </>
           ) : (
