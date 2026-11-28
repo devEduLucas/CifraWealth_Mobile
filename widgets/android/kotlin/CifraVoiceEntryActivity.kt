@@ -1007,6 +1007,53 @@ class CifraVoiceEntryActivity : Activity() {
 
   companion object {
     private const val REQUEST_MICROPHONE = 7312
+    private val CATEGORY_KEYWORDS = mapOf(
+      "alimentacao" to setOf(
+        "alimentacao", "comida", "supermercado", "mercado", "padaria", "restaurante",
+        "lanchonete", "ifood", "delivery", "almoco", "jantar", "cafe", "lanche",
+        "acougue", "hortifruti", "pizzaria", "marmita"
+      ),
+      "transporte" to setOf(
+        "transporte", "uber", "99", "taxi", "gasolina", "combustivel", "posto",
+        "onibus", "metro", "estacionamento", "pedagio", "passagem", "aplicativo"
+      ),
+      "moradia" to setOf(
+        "moradia", "casa", "aluguel", "condominio", "energia", "luz", "agua",
+        "gas", "internet", "moveis", "reforma", "manutencao"
+      ),
+      "saude" to setOf(
+        "saude", "farmacia", "remedio", "medico", "consulta", "exame", "dentista",
+        "hospital", "terapia", "plano", "clinica"
+      ),
+      "educacao" to setOf(
+        "educacao", "escola", "faculdade", "curso", "mensalidade", "livro",
+        "material", "idioma", "universidade"
+      ),
+      "lazer" to setOf(
+        "lazer", "cinema", "viagem", "passeio", "jogo", "streaming", "show",
+        "parque", "festa", "entretenimento"
+      ),
+      "compras" to setOf(
+        "compras", "roupa", "calcado", "tenis", "eletronico", "loja", "acessorio",
+        "presente", "shopping"
+      ),
+      "salario" to setOf(
+        "salario", "pagamento", "remuneracao", "pro labore", "holerite", "ordenado"
+      ),
+      "investimentos" to setOf(
+        "investimentos", "investimento", "rendimento", "dividendo", "juros",
+        "aplicacao", "tesouro", "acao", "fundos"
+      ),
+      "pets" to setOf(
+        "pets", "pet", "cachorro", "gato", "racao", "veterinario", "banho", "tosa"
+      ),
+      "servicos" to setOf(
+        "servicos", "faxina", "diarista", "conserto", "manutencao", "assinatura"
+      ),
+      "impostos" to setOf(
+        "impostos", "iptu", "ipva", "imposto", "taxa", "tributo"
+      )
+    )
     private val NUMBER_VALUES = mapOf(
       "zero" to 0.0, "um" to 1.0, "uma" to 1.0, "dois" to 2.0, "duas" to 2.0,
       "tres" to 3.0, "quatro" to 4.0, "cinco" to 5.0, "seis" to 6.0, "sete" to 7.0,
