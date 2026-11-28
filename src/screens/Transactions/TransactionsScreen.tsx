@@ -403,9 +403,8 @@ export function TransactionsScreen({ route, navigation }: TransactionsScreenProp
 
   const pendingCount = transactions.filter((t) => t.status === 'pendente').length;
 
-  const listHeader = (
-    <View>
-      {/* Título e ações */}
+  const fixedHeader = (
+    <View style={styles.fixedHeaderContainer}>
       <View style={styles.header}>
         <Text style={styles.headerTitle} accessibilityRole="header">
           Transações
@@ -452,7 +451,11 @@ export function TransactionsScreen({ route, navigation }: TransactionsScreenProp
           <Text style={styles.addButtonText}>Nova</Text>
         </TouchableOpacity>
       </View>
+    </View>
+  );
 
+  const listHeader = (
+    <View>
       {/* Totais confirmados */}
       <View style={styles.summaryRow}>
         {summaryCard('Receitas confirmadas', totals.receitas, colors.positiveBg, colors.positive + '40', colors.positive, ArrowDownLeft, colors.positive)}
@@ -677,6 +680,7 @@ export function TransactionsScreen({ route, navigation }: TransactionsScreenProp
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
+      {fixedHeader}
       {loading && !refreshing ? (
         <View style={styles.centerContainer}>
           <ActivityIndicator size="large" color={colors.primary} />
@@ -949,6 +953,7 @@ const createStyles = (colors: ThemeColors) => {
     safeArea: { flex: 1, backgroundColor: colors.background },
     centerContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
     listContent: { paddingHorizontal: spacing.screenPadding, paddingBottom: spacing.xxl },
+    fixedHeaderContainer: { paddingHorizontal: spacing.screenPadding },
 
     header: {
       flexDirection: 'row',
