@@ -119,7 +119,7 @@ export function ProfileScreen() {
   }
 
   function closeDialog() {
-    if (dialogBusy || preparingGoogleDeletion || googleDeletionLoading) return;
+    if (dialogBusy || preparingGoogleDeletion) return;
     deletionFlowActiveRef.current = false;
     deletionChallengeRef.current = null;
     setDialog(null);
