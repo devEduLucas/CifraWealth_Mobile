@@ -33,6 +33,7 @@ import java.util.concurrent.Executors
 
 private data class VoiceDraft(val tipo: String, val valor: Double, val descricao: String, val dataTransacao: String)
 private data class VoiceCategory(val id: Int, val nome: String)
+private data class VoiceCategorySuggestion(val category: VoiceCategory, val reason: String, val score: Int)
 
 /**
  * Native voice-entry surface opened by the Android widget.
@@ -48,6 +49,7 @@ class CifraVoiceEntryActivity : Activity() {
   private var submitting = false
 
   private lateinit var statusView: TextView
+  private lateinit var micIndicatorView: TextView
   private lateinit var transcriptView: TextView
   private lateinit var actionButton: Button
   private lateinit var secondaryButton: Button
@@ -72,68 +74,189 @@ class CifraVoiceEntryActivity : Activity() {
   private fun buildInterface() {
     val root = LinearLayout(this).apply {
       orientation = LinearLayout.VERTICAL
-      setPadding(dp(24), dp(26), dp(24), dp(24))
-      setBackgroundColor(Color.rgb(10, 15, 29))
+      setPadding(dp(22), dp(28), dp(22), dp(24))
+      setBackgroundColor(Color.rgb(7, 13, 25))
+      gravity = Gravity.TOP
+    }
+
+    val topBar = LinearLayout(this).apply {
+      orientation = LinearLayout.HORIZONTAL
       gravity = Gravity.CENTER_VERTICAL
     }
+    val logo = TextView(this).apply {
+      text = "CW"
+      textSize = 15f
+      typeface = android.graphics.Typeface.DEFAULT_BOLD
+      gravity = Gravity.CENTER
+      setTextColor(Color.rgb(7, 31, 27))
+      background = rounded(Color.rgb(52, 211, 153), Color.rgb(52, 211, 153), dp(18))
+    }
+    topBar.addView(logo, LinearLayout.LayoutParams(dp(42), dp(42)))
 
-    root.addView(TextView(this).apply {
+    val brandStack = LinearLayout(this).apply {
+      orientation = LinearLayout.VERTICAL
+      setPadding(dp(11), 0, 0, 0)
+    }
+    brandStack.addView(TextView(this).apply {
       text = "CifraWealth"
-      textSize = 14f
-      setTextColor(Color.rgb(16, 185, 129))
+      textSize = 16f
       typeface = android.graphics.Typeface.DEFAULT_BOLD
+      setTextColor(Color.rgb(248, 250, 252))
+    })
+    brandStack.addView(TextView(this).apply {
+      text = "ASSISTENTE FINANCEIRO"
+      textSize = 9f
+      letterSpacing = 1.1f
+      typeface = android.graphics.Typeface.DEFAULT_BOLD
+      setTextColor(Color.rgb(110, 231, 183))
+      setPadding(0, dp(2), 0, 0)
+    })
+    topBar.addView(brandStack, LinearLayout.LayoutParams(0, -2, 1f))
+    val privateBadge = TextView(this).apply {
+      text = "●  PRIVADO"
+      textSize = 9f
+      letterSpacing = 0.5f
+      typeface = android.graphics.Typeface.DEFAULT_BOLD
+      gravity = Gravity.CENTER
+      setTextColor(Color.rgb(167, 243, 208))
+      setPadding(dp(10), dp(7), dp(10), dp(7))
+      background = rounded(Color.rgb(17, 53, 47), Color.rgb(35, 103, 85), dp(20))
+    }
+    topBar.addView(privateBadge)
+    root.addView(topBar)
+
+    root.addView(TextView(this).apply {
+      text = "Vamos registrar\numa movimentação?"
+      textSize = 29f
+      letterSpacing = -0.4f
+      typeface = android.graphics.Typeface.DEFAULT_BOLD
+      setTextColor(Color.rgb(248, 250, 252))
+      setPadding(0, dp(30), 0, dp(8))
     })
 
     root.addView(TextView(this).apply {
-      text = "Lançamento por voz"
-      textSize = 25f
-      setTextColor(Color.rgb(249, 250, 251))
-      typeface = android.graphics.Typeface.DEFAULT_BOLD
-      setPadding(0, dp(12), 0, dp(8))
+      text = "Fale naturalmente. Eu identifico o valor e sugiro a categoria para você."
+      textSize = 14f
+      setTextColor(Color.rgb(156, 163, 175))
+      setLineSpacing(dp(3).toFloat(), 1f)
+      setPadding(0, 0, 0, dp(22))
     })
 
+    val captureCard = LinearLayout(this).apply {
+      orientation = LinearLayout.VERTICAL
+      setPadding(dp(18), dp(18), dp(18), dp(18))
+      background = rounded(Color.rgb(17, 28, 45), Color.rgb(44, 61, 82), dp(22))
+    }
+
+    val captureHeader = LinearLayout(this).apply {
+      orientation = LinearLayout.HORIZONTAL
+      gravity = Gravity.CENTER_VERTICAL
+    }
+    val listeningPill = TextView(this).apply {
+      text = "CAPTURA DE VOZ"
+      textSize = 10f
+      letterSpacing = 0.8f
+      typeface = android.graphics.Typeface.DEFAULT_BOLD
+      setTextColor(Color.rgb(110, 231, 183))
+    }
+    captureHeader.addView(listeningPill, LinearLayout.LayoutParams(0, -2, 1f))
+    captureHeader.addView(TextView(this).apply {
+      text = "pt-BR"
+      textSize = 11f
+      setTextColor(Color.rgb(148, 163, 184))
+      background = rounded(Color.rgb(30, 43, 62), Color.rgb(53, 70, 92), dp(12))
+      setPadding(dp(9), dp(5), dp(9), dp(5))
+    })
+    captureCard.addView(captureHeader)
+
+    val micRow = LinearLayout(this).apply {
+      orientation = LinearLayout.HORIZONTAL
+      gravity = Gravity.CENTER_VERTICAL
+      setPadding(0, dp(18), 0, dp(16))
+    }
+    micIndicatorView = TextView(this).apply {
+      text = "🎙"
+      textSize = 30f
+      gravity = Gravity.CENTER
+      setTextColor(Color.rgb(5, 28, 25))
+      background = rounded(Color.rgb(52, 211, 153), Color.rgb(52, 211, 153), dp(42))
+    }
+    micRow.addView(micIndicatorView, LinearLayout.LayoutParams(dp(76), dp(76)))
+    val micCopy = LinearLayout(this).apply {
+      orientation = LinearLayout.VERTICAL
+      setPadding(dp(15), 0, 0, 0)
+    }
     statusView = TextView(this).apply {
       text = "Preparando o microfone…"
-      textSize = 15f
-      setTextColor(Color.rgb(209, 213, 219))
-      setPadding(0, 0, 0, dp(12))
+      textSize = 16f
+      typeface = android.graphics.Typeface.DEFAULT_BOLD
+      setTextColor(Color.rgb(248, 250, 252))
     }
-    root.addView(statusView)
-
-    root.addView(TextView(this).apply {
-      text = "Exemplo: “Gastei 45 reais no supermercado”. Diga uma movimentação por vez."
-      textSize = 13f
-      setTextColor(Color.rgb(156, 163, 175))
-      setPadding(0, 0, 0, dp(20))
+    micCopy.addView(statusView)
+    micCopy.addView(TextView(this).apply {
+      text = "Uma frase por vez, sem complicação."
+      textSize = 11f
+      setTextColor(Color.rgb(148, 163, 184))
+      setPadding(0, dp(5), 0, 0)
     })
+    micRow.addView(micCopy, LinearLayout.LayoutParams(0, -2, 1f))
+    captureCard.addView(micRow)
 
     transcriptView = TextView(this).apply {
       text = "Sua frase reconhecida aparecerá aqui."
-      textSize = 16f
-      setTextColor(Color.rgb(243, 244, 246))
-      setPadding(dp(16), dp(16), dp(16), dp(16))
-      background = rounded(Color.rgb(31, 41, 55), Color.rgb(55, 65, 81), dp(16))
+      textSize = 15f
+      setTextColor(Color.rgb(226, 232, 240))
+      setLineSpacing(dp(3).toFloat(), 1f)
+      setPadding(dp(14), dp(14), dp(14), dp(14))
+      background = rounded(Color.rgb(10, 19, 33), Color.rgb(37, 53, 72), dp(15))
+      minHeight = dp(62)
+      gravity = Gravity.CENTER_VERTICAL
     }
-    root.addView(transcriptView)
+    captureCard.addView(transcriptView)
+    root.addView(captureCard)
 
-    actionButton = makeButton("Começar a falar", Color.rgb(16, 185, 129), Color.rgb(5, 28, 25))
+    val exampleCard = LinearLayout(this).apply {
+      orientation = LinearLayout.VERTICAL
+      setPadding(dp(16), dp(13), dp(16), dp(13))
+      background = rounded(Color.rgb(14, 32, 35), Color.rgb(31, 77, 70), dp(16))
+    }
+    exampleCard.addView(TextView(this).apply {
+      text = "EXPERIMENTE"
+      textSize = 9f
+      letterSpacing = 1f
+      typeface = android.graphics.Typeface.DEFAULT_BOLD
+      setTextColor(Color.rgb(110, 231, 183))
+    })
+    exampleCard.addView(TextView(this).apply {
+      text = "“Gastei 45 reais no supermercado ontem.”"
+      textSize = 13f
+      setTextColor(Color.rgb(209, 250, 229))
+      setPadding(0, dp(5), 0, 0)
+    })
+    root.addView(exampleCard, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
+
+    actionButton = makeButton("Começar a falar", Color.rgb(52, 211, 153), Color.rgb(5, 28, 25))
+    actionButton.textSize = 16f
     actionButton.setOnClickListener { startListening() }
-    root.addView(actionButton, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(20) })
+    root.addView(actionButton, LinearLayout.LayoutParams(-1, dp(56)).apply { topMargin = dp(20) })
 
-    secondaryButton = makeButton("Cancelar", Color.rgb(31, 41, 55), Color.rgb(229, 231, 235))
+    secondaryButton = makeButton("Cancelar", Color.rgb(20, 32, 49), Color.rgb(203, 213, 225))
+    secondaryButton.textSize = 14f
     secondaryButton.setOnClickListener { finish() }
-    root.addView(secondaryButton, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(10) })
+    root.addView(secondaryButton, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(9) })
 
     root.addView(TextView(this).apply {
-      text = "O áudio não é enviado ao CifraWealth. A movimentação só é salva depois que você escolhe a categoria e confirma."
+      text = "O áudio permanece no serviço de reconhecimento do aparelho. Nada é salvo sem sua confirmação."
       textSize = 11f
-      setTextColor(Color.rgb(107, 114, 128))
+      setTextColor(Color.rgb(107, 125, 145))
       gravity = Gravity.CENTER
-      setPadding(0, dp(20), 0, 0)
+      setLineSpacing(dp(2).toFloat(), 1f)
+      setPadding(dp(8), dp(18), dp(8), 0)
     })
 
     setContentView(ScrollView(this).apply {
       isFillViewport = true
+      clipToPadding = false
       addView(root)
     })
   }
@@ -209,8 +332,10 @@ class CifraVoiceEntryActivity : Activity() {
         SpeechRecognizer.createSpeechRecognizer(this)
       }
       speechRecognizer?.setRecognitionListener(recognitionListener)
-      statusView.text = "Estou ouvindo. Diga sua receita ou despesa."
-      transcriptView.text = "Pode falar agora…"
+      statusView.text = "Estou ouvindo…"
+      transcriptView.text = "Pode falar agora. Ex.: “Recebi 120 reais de salário”."
+      micIndicatorView.text = "●"
+      micIndicatorView.background = rounded(Color.rgb(16, 185, 129), Color.rgb(110, 231, 183), dp(42))
       actionButton.text = "Ouvindo…"
       actionButton.isEnabled = false
 
@@ -235,12 +360,18 @@ class CifraVoiceEntryActivity : Activity() {
   }
 
   private val recognitionListener = object : RecognitionListener {
-    override fun onReadyForSpeech(params: Bundle?) { statusView.text = "Pode falar agora." }
-    override fun onBeginningOfSpeech() { statusView.text = "Reconhecendo sua movimentação…" }
+    override fun onReadyForSpeech(params: Bundle?) {
+      statusView.text = "Pode falar agora."
+      micIndicatorView.text = "🎙"
+    }
+    override fun onBeginningOfSpeech() {
+      statusView.text = "Reconhecendo sua voz…"
+      micIndicatorView.text = "●"
+    }
     override fun onRmsChanged(rmsdB: Float) = Unit
     override fun onBufferReceived(buffer: ByteArray?) = Unit
     override fun onEndOfSpeech() {
-      statusView.text = "Interpretando sua frase…"
+      statusView.text = "Entendi. Organizando os detalhes…"
       actionButton.isEnabled = true
     }
     override fun onError(error: Int) {
@@ -295,12 +426,7 @@ class CifraVoiceEntryActivity : Activity() {
         runOnUiThread {
           actionButton.isEnabled = true
           actionButton.text = "Tentar novamente"
-          if (categories.isEmpty()) {
-            statusView.text = "Não há categorias para esse tipo. Abra o CifraWealth para criar uma categoria."
-            speak("Não encontrei categorias para essa movimentação.")
-          } else {
-            showCategoryPicker(categories)
-          }
+          showCategoryExperience(categories, currentDraft, transcript)
         }
       } catch (error: Exception) {
         val sessionExpired = error is ApiRequestException && (error.status == 401 || error.status == 403)
@@ -317,18 +443,215 @@ class CifraVoiceEntryActivity : Activity() {
     }
   }
 
-  private fun showCategoryPicker(categories: List<VoiceCategory>) {
-    val currentDraft = draft ?: return
-    statusView.text = "Escolha a categoria para continuar."
-    speak("Escolha uma categoria para o lançamento.")
+  private fun showCategoryExperience(
+    categories: List<VoiceCategory>,
+    currentDraft: VoiceDraft,
+    transcript: String
+  ) {
+    val suggestion = suggestCategory(currentDraft, transcript, categories)
+    if (suggestion == null) {
+      showCategoryPicker(categories)
+      return
+    }
+
+    statusView.text = "Encontrei uma categoria que combina com sua fala."
+    speak("A categoria sugerida é " + suggestion.category.nome + ".")
     AlertDialog.Builder(this)
-      .setTitle(if (currentDraft.tipo == "despesa") "Categoria da despesa" else "Categoria da receita")
-      .setItems(categories.map { it.nome }.toTypedArray()) { _, index ->
+      .setTitle("Categoria sugerida")
+      .setMessage(
+        "Pelas palavras da sua frase, esta movimentação parece ser de " +
+          suggestion.category.nome + ".\n\n" + suggestion.reason +
+          "\n\nVocê pode usar essa sugestão, escolher outra ou criar uma categoria."
+      )
+      .setPositiveButton("Usar " + suggestion.category.nome) { _, _ ->
+        selectedCategory = suggestion.category
+        confirmDraft()
+      }
+      .setNeutralButton("Ver categorias") { _, _ -> showCategoryPicker(categories) }
+      .setNegativeButton("Criar nova") { _, _ -> openCreateCategoryDialog() }
+      .show()
+  }
+
+  private fun suggestCategory(
+    currentDraft: VoiceDraft,
+    transcript: String,
+    categories: List<VoiceCategory>
+  ): VoiceCategorySuggestion? {
+    if (categories.isEmpty()) return null
+    val signal = normalize(transcript + " " + currentDraft.descricao)
+    val signalTokens = signal.split(Regex("\\s+")).filter { it.length > 2 }.toSet()
+
+    val scores = categories.map { category ->
+      val categoryName = normalize(category.nome)
+      val categoryTokens = categoryName.split(Regex("\\s+")).filter { it.length > 2 }.toSet()
+      var score = 0
+      var reason = "O nome da categoria combina com a descrição."
+
+      if (categoryName.isNotBlank() && signal.contains(categoryName)) {
+        score += 20
+        reason = "Você mencionou o nome da categoria na frase."
+      }
+
+      val commonTokens = categoryTokens.intersect(signalTokens)
+      if (commonTokens.isNotEmpty()) {
+        score += commonTokens.size * 6
+        reason = "As palavras da descrição combinam com o nome da categoria."
+      }
+
+      val family = CATEGORY_KEYWORDS.entries.firstOrNull { entry ->
+        categoryTokens.any { it == entry.key || entry.value.contains(it) }
+      }
+      if (family != null) {
+        val matchedKeywords = family.value.filter { keyword ->
+          Regex("\\b" + Regex.escape(keyword) + "\\b").containsMatchIn(signal)
+        }
+        if (matchedKeywords.isNotEmpty()) {
+          score += 9 + (matchedKeywords.size - 1).coerceAtMost(3) * 2
+          reason = "Identifiquei palavras-chave relacionadas a " + category.nome + "."
+        }
+      }
+
+      VoiceCategorySuggestion(category, reason, score)
+    }.sortedByDescending { it.score }
+
+    val best = scores.firstOrNull() ?: return null
+    val runnerUp = scores.getOrNull(1)
+    if (best.score < 8) return null
+    if (runnerUp != null && best.score - runnerUp.score < 3) return null
+    return best
+  }
+
+  private fun showCategoryPicker(categories: List<VoiceCategory>) {
+    statusView.text = if (categories.isEmpty()) {
+      "Ainda não há categorias desse tipo. Crie uma para continuar."
+    } else {
+      "Escolha a categoria que melhor representa essa movimentação."
+    }
+
+    val builder = AlertDialog.Builder(this)
+      .setTitle(if (draft?.tipo == "despesa") "Categoria da despesa" else "Categoria da receita")
+      .setPositiveButton("Criar categoria") { _, _ -> openCreateCategoryDialog() }
+      .setNegativeButton("Cancelar") { _, _ -> finish() }
+
+    if (categories.isNotEmpty()) {
+      builder.setItems(categories.map { it.nome }.toTypedArray()) { _, index ->
         selectedCategory = categories.getOrNull(index)
         confirmDraft()
       }
-      .setNegativeButton("Cancelar") { _, _ -> finish() }
-      .show()
+    } else {
+      builder.setMessage("Você pode criar uma categoria agora, sem sair do lançamento.")
+    }
+    builder.show()
+  }
+
+  private fun openCreateCategoryDialog() {
+    val currentDraft = draft ?: return
+    val input = android.widget.EditText(this).apply {
+      hint = "Ex.: Alimentação, Pets, Transporte"
+      setSingleLine(true)
+      inputType = android.text.InputType.TYPE_CLASS_TEXT or
+        android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+      textSize = 16f
+      setTextColor(Color.rgb(248, 250, 252))
+      setHintTextColor(Color.rgb(107, 125, 145))
+      setPadding(dp(14), dp(12), dp(14), dp(12))
+      background = rounded(Color.rgb(13, 25, 41), Color.rgb(54, 75, 98), dp(13))
+    }
+    val form = LinearLayout(this).apply {
+      orientation = LinearLayout.VERTICAL
+      setPadding(dp(22), dp(8), dp(22), dp(4))
+      addView(TextView(this@CifraVoiceEntryActivity).apply {
+        text = "A nova categoria será criada para " +
+          (if (currentDraft.tipo == "despesa") "despesas." else "receitas.")
+        textSize = 13f
+        setTextColor(Color.rgb(148, 163, 184))
+        setPadding(0, 0, 0, dp(12))
+      })
+      addView(input, LinearLayout.LayoutParams(-1, dp(52)))
+    }
+
+    val dialog = AlertDialog.Builder(this)
+      .setTitle("Criar categoria")
+      .setView(form)
+      .setPositiveButton("Criar e usar", null)
+      .setNegativeButton("Voltar", null)
+      .create()
+    dialog.setOnShowListener {
+      dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+        val name = input.text?.toString()?.trim().orEmpty()
+        if (name.isBlank()) {
+          input.error = "Digite um nome para a categoria."
+          return@setOnClickListener
+        }
+        if (name.length > 50) {
+          input.error = "Use até 50 caracteres."
+          return@setOnClickListener
+        }
+        dialog.dismiss()
+        createVoiceCategory(name, currentDraft.tipo)
+      }
+    }
+    dialog.show()
+  }
+
+  private fun createVoiceCategory(name: String, type: String) {
+    statusView.text = "Criando a categoria…"
+    actionButton.isEnabled = false
+    executor.execute {
+      try {
+        val token = QuickWidgetSecureStore.readSessionToken(this)
+          ?: throw IllegalStateException("A sessão do widget expirou. Abra o CifraWealth para reconectar.")
+        val body = JSONObject().apply {
+          put("nome", name)
+          put("tipo", type)
+        }.toString()
+        val result = requestJson(
+          normalizedApiBase() + "/widgets/voice-categories",
+          "POST",
+          token,
+          body,
+          null
+        )
+        if (result.first !in 200..299) {
+          val message = try { JSONObject(result.second).optString("message") } catch (_: Exception) { "" }
+          if (result.first == 409) {
+            val existing = fetchCategories(type).firstOrNull { normalize(it.nome) == normalize(name) }
+            if (existing != null) {
+              runOnUiThread {
+                actionButton.isEnabled = true
+                selectedCategory = existing
+                statusView.text = "Essa categoria já existe. Vamos usá-la."
+                speak("Essa categoria já existe. Vou usar a categoria existente.")
+                confirmDraft()
+              }
+              return@execute
+            }
+          }
+          throw ApiRequestException(result.first, message.ifBlank { "Não foi possível criar a categoria." })
+        }
+
+        val json = JSONObject(result.second)
+        val created = VoiceCategory(json.getInt("id_categoria"), json.getString("nome"))
+        runOnUiThread {
+          actionButton.isEnabled = true
+          selectedCategory = created
+          statusView.text = "Categoria criada. Confira o lançamento."
+          speak("Categoria " + created.nome + " criada. Confira os dados.")
+          confirmDraft()
+        }
+      } catch (error: Exception) {
+        val sessionExpired = error is ApiRequestException && (error.status == 401 || error.status == 403)
+        runOnUiThread {
+          actionButton.isEnabled = true
+          statusView.text = error.message ?: "Não foi possível criar a categoria."
+          actionButton.text = if (sessionExpired) "Reconectar widget" else "Tentar novamente"
+          actionButton.setOnClickListener {
+            if (sessionExpired) openWidgetSettings() else openCreateCategoryDialog()
+          }
+          speak(statusView.text.toString())
+        }
+      }
+    }
   }
 
   private fun confirmDraft() {
