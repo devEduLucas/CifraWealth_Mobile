@@ -45,6 +45,28 @@ function withWidgetReceiver(config) {
       });
     }
 
+    const voiceActivityName = packageName + ".widgets.CifraVoiceEntryActivity";
+    application.activity ??= [];
+    if (!application.activity.some((activity) => activity.$?.["android:name"] === voiceActivityName)) {
+      application.activity.push({
+        $: {
+          "android:name": voiceActivityName,
+          "android:enabled": "true",
+          "android:exported": "false",
+          "android:excludeFromRecents": "true",
+          "android:screenOrientation": "portrait",
+          "android:theme": "@android:style/Theme.Material.NoActionBar"
+        }
+      });
+    }
+
+    manifest["uses-permission"] ??= [];
+    if (!manifest["uses-permission"].some((item) => item.$?.["android:name"] === "android.permission.RECORD_AUDIO")) {
+      manifest["uses-permission"].push({
+        $: { "android:name": "android.permission.RECORD_AUDIO" }
+      });
+    }
+
     const quickReceiverName = packageName + ".widgets.QuickFavoriteReceiver";
     if (!application.receiver.some((receiver) => receiver.$?.["android:name"] === quickReceiverName)) {
       application.receiver.push({
