@@ -31,7 +31,6 @@ import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { AccountDeletionDialog } from '../../components/profile/AccountDeletionDialog';
 import { GoogleIcon } from '../../components/icons/GoogleIcon';
 import { useAuth } from '../../hooks/useAuth';
-import { useGoogleAuth } from '../../hooks/useGoogleAuth';
 import { api } from '../../services/api';
 import { storage } from '../../services/storage';
 import { AccountDeletionChallenge, ProfileStyle } from '../../types';
@@ -76,28 +75,6 @@ export function ProfileScreen() {
   const [deletionConfirmation, setDeletionConfirmation] = useState('');
   const [deletionChallenge, setDeletionChallenge] = useState<AccountDeletionChallenge | null>(null);
   const [preparingGoogleDeletion, setPreparingGoogleDeletion] = useState(false);
-
-  const { start: startGoogleDeletion, loading: googleDeletionLoading, ready: googleDeletionReady } =
-    useGoogleAuth(
-      async (idToken) => {
-        if (!deletionChallenge || dialog !== 'delete') {
-          throw new Error('A confirmação expirou. Feche esta janela e tente novamente.');
-        }
-        setDialogBusy(true);
-        setDialogError(null);
-        try {
-          await deleteAccount({
-            googleIdToken: idToken,
-            challengeToken: deletionChallenge.challengeToken,
-          });
-          setDialog(null);
-        } finally {
-          setDialogBusy(false);
-        }
-      },
-      setDialogError,
-      deletionChallenge?.nonce
-    );
 
   const fullName = [user?.nome, user?.sobrenome].filter(Boolean).join(' ') || 'Usuário';
   const email = user?.email || '';
@@ -173,6 +150,24 @@ export function ProfileScreen() {
           ? e.message
           : 'Não foi possível excluir a conta. Confira sua senha e tente novamente.'
       );
+    } finally {
+      setDialogBusy(false);
+    }
+  }
+
+  async function completeGoogleDeletion(idToken: string) {
+    if (!deletionChallenge || dialog !== 'delete') {
+      throw new Error('A confirmação expirou. Feche esta janela e tente novamente.');
+    }
+
+    setDialogBusy(true);
+    setDialogError(null);
+    try {
+      await deleteAccount({
+        googleIdToken: idToken,
+        challengeToken: deletionChallenge.challengeToken,
+      });
+      setDialog(null);
     } finally {
       setDialogBusy(false);
     }
@@ -330,12 +325,12 @@ export function ProfileScreen() {
         loading={dialogBusy}
         preparingGoogle={preparingGoogleDeletion}
         googleChallengeReady={Boolean(deletionChallenge)}
-        googleReady={googleDeletionReady}
-        googleLoading={googleDeletionLoading}
+        googleNonce={deletionChallenge?.nonce ?? null}
+        onGoogleIdToken={completeGoogleDeletion}
+        onGoogleError={setDialogError}
         error={dialogError}
         onPrepareGoogle={prepareGoogleDeletion}
         onConfirmPassword={confirmPasswordDeletion}
-        onConfirmGoogle={startGoogleDeletion}
         onCancel={closeDialog}
       />
 
