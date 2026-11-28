@@ -686,7 +686,7 @@ class CifraVoiceEntryActivity : Activity() {
           statusView.text = error.message ?: "Não foi possível criar a categoria."
           actionButton.text = if (sessionExpired) "Reconectar widget" else "Tentar novamente"
           actionButton.setOnClickListener {
-            if (sessionExpired) openWidgetSettings() else openCreateCategoryDialog()
+            if (sessionExpired) openWidgetSettings() else openCreateCategoryDialog(name)
           }
           speak(statusView.text.toString())
         }
