@@ -67,6 +67,29 @@ function withWidgetReceiver(config) {
       });
     }
 
+    const queryContainers = manifest.queries
+      ? (Array.isArray(manifest.queries) ? manifest.queries : [manifest.queries])
+      : [];
+    const hasSpeechRecognitionQuery = queryContainers.some((query) =>
+      (query.intent || []).some((intent) =>
+        (intent.action || []).some((action) =>
+          action.$?.["android:name"] === "android.speech.RecognitionService"
+        )
+      )
+    );
+    if (!hasSpeechRecognitionQuery) {
+      queryContainers.push({
+        intent: [
+          {
+            action: [
+              { $: { "android:name": "android.speech.RecognitionService" } }
+            ]
+          }
+        ]
+      });
+    }
+    manifest.queries = queryContainers;
+
     const quickReceiverName = packageName + ".widgets.QuickFavoriteReceiver";
     if (!application.receiver.some((receiver) => receiver.$?.["android:name"] === quickReceiverName)) {
       application.receiver.push({
