@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 import { Button } from '../common/Button';
 import { GoogleIcon } from '../icons/GoogleIcon';
 import { useGoogleAuth } from '../../hooks/useGoogleAuth';
-import { ThemeColors, useColors } from '../../theme';
+import { useColors } from '../../theme';
 
 interface GoogleDeletionActionProps {
   nonce: string;
