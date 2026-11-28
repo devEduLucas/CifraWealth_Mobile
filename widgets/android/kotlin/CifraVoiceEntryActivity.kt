@@ -401,7 +401,8 @@ class CifraVoiceEntryActivity : Activity() {
           Toast.makeText(this, "Transação registrada no CifraWealth.", Toast.LENGTH_SHORT).show()
         }
       } catch (error: Exception) {
-        if (error is ApiRequestException && (error.status == 401 || error.status == 403)) {
+        val sessionExpired = error is ApiRequestException && (error.status == 401 || error.status == 403)
+        if (sessionExpired) {
           val token = QuickWidgetSecureStore.readSessionToken(this)
           if (!token.isNullOrBlank()) QuickWidgetSecureStore.clearSessionTokenIfMatches(this, token)
           CifraQuickWidgetProvider.updateAll(this)
@@ -409,10 +410,12 @@ class CifraVoiceEntryActivity : Activity() {
         runOnUiThread {
           submitting = false
           statusView.text = error.message ?: "Falha ao salvar. Tente novamente."
-          actionButton.text = "Tentar salvar novamente"
+          actionButton.text = if (sessionExpired) "Reconectar widget" else "Tentar salvar novamente"
           actionButton.isEnabled = true
-          actionButton.setOnClickListener { submitTransaction() }
-          speak("Não consegui salvar. Você pode tentar novamente.")
+          actionButton.setOnClickListener {
+            if (sessionExpired) openWidgetSettings() else submitTransaction()
+          }
+          speak(if (sessionExpired) "Abra o CifraWealth para reconectar o widget." else "Não consegui salvar. Você pode tentar novamente.")
         }
       }
     }
@@ -647,7 +650,11 @@ class CifraVoiceEntryActivity : Activity() {
     val kept = words.filter { original ->
       val token = normalize(original)
       if (token.isBlank() || commandWords.contains(token) || NUMBER_WORDS.contains(token) || token in SCALE_WORDS) return@filter false
-      if (Regex("^\\d+(?:[.,]\\d+)?$").matches(token) || token == "r$") return@filter false
+      if (
+        Regex("^\\d+(?:[.,]\\d+)?$").matches(token) ||
+        Regex("^\\d{1,3}(?:\\.\\d{3})+(?:,\\d{1,2})?$").matches(token) ||
+        token == "r$"
+      ) return@filter false
       true
     }
     val description = kept.joinToString(" ").replace(Regex("\\s+"), " ").trim().take(190)
