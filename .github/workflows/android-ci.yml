@@ -51,6 +51,9 @@ jobs:
           git commit -m "chore: align packages with Expo SDK 58"
           git push origin "HEAD:${BRANCH_NAME}"
 
+      - name: Voice parser tests
+        run: npm run test:voice
+
       - name: TypeScript
         run: npx tsc --noEmit
 

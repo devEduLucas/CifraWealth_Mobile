@@ -169,7 +169,8 @@ export function TransactionsScreen({ route, navigation }: TransactionsScreenProp
       setModalVisible(true);
     }
     if (paramWidgetFavorites) setWidgetFavoritesVisible(true);
-    if (paramOpen || paramFilter || paramQuickEntry || paramWidgetFavorites) {
+    if (paramVoiceCapture) setVoiceCaptureVisible(true);
+    if (paramOpen || paramFilter || paramQuickEntry || paramWidgetFavorites || paramVoiceCapture) {
       navigation?.setParams?.({
         openModal: undefined,
         filter: undefined,

@@ -56,3 +56,8 @@ adb shell am start -a android.intent.action.VIEW -d "cifrawealth://assistente-vo
 
 - Criar ou salvar uma movimentação diretamente a partir de parâmetros financeiros enviados pelo Gemini.
 - A integração equivalente para Siri/iOS. Isso exigirá App Intents em uma etapa posterior.
+
+
+## Guia de homologação
+
+Consulte [android-mcp-homologation.md](./android-mcp-homologation.md) para preparar o AAB, o Google Connected Console, os testadores e os testes finais do widget e da voz.

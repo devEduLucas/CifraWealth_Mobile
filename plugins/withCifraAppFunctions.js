@@ -9,7 +9,7 @@ const {
 } = require("@expo/config-plugins");
 
 const KSP_VERSION = "2.3.14";
-const APP_FUNCTIONS_VERSION = "1.0.0-rc01";
+const APP_FUNCTIONS_VERSION = "1.0.0";
 const SERVICE_NAME_SUFFIX = ".assistant.CifraWealthAppFunctionService";
 
 function withKspClasspath(config) {
