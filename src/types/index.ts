@@ -11,6 +11,15 @@ export interface User {
 
 export type AuthMethod = 'email' | 'google';
 
+export type DeleteAccountCredentials =
+  | { password: string }
+  | { googleIdToken: string; challengeToken: string };
+
+export interface AccountDeletionChallenge {
+  nonce: string;
+  challengeToken: string;
+}
+
 export interface ProfileStyle {
   banner: string;
   avatar: string;
