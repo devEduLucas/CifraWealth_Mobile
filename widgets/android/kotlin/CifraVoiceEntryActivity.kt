@@ -45,6 +45,7 @@ class CifraVoiceEntryActivity : Activity() {
   private var textToSpeech: TextToSpeech? = null
   private var draft: VoiceDraft? = null
   private var selectedCategory: VoiceCategory? = null
+  private var availableCategories: List<VoiceCategory> = emptyList()
   private var idempotencyKey: String? = null
   private var submitting = false
 
@@ -424,6 +425,7 @@ class CifraVoiceEntryActivity : Activity() {
       try {
         val categories = fetchCategories(currentDraft.tipo)
         runOnUiThread {
+          availableCategories = categories
           actionButton.isEnabled = true
           actionButton.text = "Tentar novamente"
           showCategoryExperience(categories, currentDraft, transcript)
@@ -549,6 +551,7 @@ class CifraVoiceEntryActivity : Activity() {
   }
 
   private fun showCategoryPicker(categories: List<VoiceCategory>) {
+    availableCategories = categories
     statusView.text = if (categories.isEmpty()) {
       "Ainda não há categorias desse tipo. Crie uma para continuar."
     } else {
@@ -664,6 +667,7 @@ class CifraVoiceEntryActivity : Activity() {
         runOnUiThread {
           actionButton.isEnabled = true
           selectedCategory = created
+          availableCategories = (availableCategories + created).distinctBy { it.id }
           QuickWidgetSecureStore.setLastStatus(this, "Categoria " + created.nome + " criada.")
           CifraQuickWidgetProvider.updateAll(this)
           statusView.text = "Categoria criada. Confira o lançamento."
@@ -711,6 +715,7 @@ class CifraVoiceEntryActivity : Activity() {
       .setTitle("Confirmar movimentação?")
       .setMessage(message)
       .setPositiveButton("Confirmar e salvar") { _, _ -> submitTransaction() }
+      .setNeutralButton("Alterar categoria") { _, _ -> showCategoryPicker(availableCategories) }
       .setNegativeButton("Cancelar") { _, _ -> finish() }
       .show()
   }
