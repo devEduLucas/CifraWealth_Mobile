@@ -175,7 +175,7 @@ export function WidgetFavoritesModal({ visible, onClose, categories }: WidgetFav
           </View>
 
           <Text style={styles.subtitle}>
-            Toque em um favorito na tela inicial para registrar essa movimentação sem abrir o CifraWealth.
+            Na tela inicial, toque em um favorito para registrar sem abrir o CifraWealth ou use Falar com Cifra para ditar uma nova movimentação.
           </Text>
 
           <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">

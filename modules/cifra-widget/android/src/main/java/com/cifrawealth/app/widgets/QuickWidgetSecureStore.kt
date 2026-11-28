@@ -159,7 +159,7 @@ object QuickWidgetSecureStore {
   }
 
   fun readLastStatus(context: Context): String =
-    prefs(context).getString(STATUS_KEY, null) ?: "Toque em um favorito para registrar."
+    prefs(context).getString(STATUS_KEY, null) ?: "Fale com Cifra ou toque em um favorito."
 
   @Synchronized
   fun clear(context: Context) {

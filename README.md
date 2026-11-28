@@ -201,3 +201,15 @@ O widget agora oferece até quatro favoritos configuráveis. Cada favorito defin
 5. Toque em um favorito; o app não precisa abrir.
 
 A execução do WorkManager pode ser atrasada pelo Android/Doze, políticas de bateria ou fabricante; não é uma garantia de sincronização instantânea. Esta versão é Android. O suporte iOS exige uma implementação separada com WidgetKit/App Intents.
+
+
+## Lançamento por voz pelo widget Android
+
+O widget também oferece **Falar com Cifra**. Toque nesse botão na tela inicial para abrir uma pequena interface nativa de voz, sem abrir a tela principal do aplicativo. Diga uma receita ou despesa, escolha a categoria e confirme o resumo antes de salvar.
+
+- O reconhecimento prefere o serviço offline do Android quando disponível; alguns aparelhos podem usar o serviço de voz configurado e exigir internet.
+- O áudio e a frase reconhecida não são enviados ao backend do CifraWealth.
+- A API recebe somente os campos da movimentação depois da confirmação, usando a sessão restrita do widget e uma chave de idempotência.
+- Esta versão exige um toque no widget e uma confirmação na tela nativa. Não há escuta contínua nem palavra de ativação própria.
+
+Consulte também a documentação do backend em `docs/android-voice-widget.md` no repositório CifraWealth_BackEnd.

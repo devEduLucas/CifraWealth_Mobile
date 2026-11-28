@@ -41,11 +41,15 @@ class CifraQuickWidgetProvider : AppWidgetProvider() {
       views.setTextViewText(
         R.id.cifra_quick_widget_hint,
         if (!hasSession) "Abra o app para conectar o widget"
-        else if (favorites.length() == 0) "Adicione seus favoritos no aplicativo"
-        else "Toque para registrar sem abrir o app"
+        else if (favorites.length() == 0) "Falar com Cifra ou configure favoritos"
+        else "Use Falar com Cifra ou toque num favorito"
       )
       views.setTextViewText(R.id.cifra_quick_widget_status, QuickWidgetSecureStore.readLastStatus(context))
       views.setOnClickPendingIntent(R.id.cifra_quick_widget_brand, openWidgetSettingsIntent(context))
+      views.setOnClickPendingIntent(
+        R.id.cifra_quick_widget_voice,
+        if (hasSession) voiceEntryIntent(context) else openWidgetSettingsIntent(context)
+      )
 
       for (index in FAVORITE_VIEW_IDS.indices) {
         val viewId = FAVORITE_VIEW_IDS[index]
@@ -87,6 +91,20 @@ class CifraQuickWidgetProvider : AppWidgetProvider() {
       return PendingIntent.getBroadcast(
         context,
         4000 + favoriteId,
+        intent,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+      )
+    }
+
+    private fun voiceEntryIntent(context: Context): PendingIntent {
+      val intent = Intent(context, CifraVoiceEntryActivity::class.java).apply {
+        action = "com.cifrawealth.app.widgets.ACTION_VOICE_ENTRY"
+        data = Uri.parse("cifrawealth-widget://voice-entry")
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+      }
+      return PendingIntent.getActivity(
+        context,
+        4501,
         intent,
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
       )

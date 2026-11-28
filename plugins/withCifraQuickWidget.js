@@ -45,6 +45,51 @@ function withWidgetReceiver(config) {
       });
     }
 
+    const voiceActivityName = packageName + ".widgets.CifraVoiceEntryActivity";
+    application.activity ??= [];
+    if (!application.activity.some((activity) => activity.$?.["android:name"] === voiceActivityName)) {
+      application.activity.push({
+        $: {
+          "android:name": voiceActivityName,
+          "android:enabled": "true",
+          "android:exported": "false",
+          "android:excludeFromRecents": "true",
+          "android:screenOrientation": "portrait",
+          "android:theme": "@android:style/Theme.Material.NoActionBar"
+        }
+      });
+    }
+
+    manifest["uses-permission"] ??= [];
+    if (!manifest["uses-permission"].some((item) => item.$?.["android:name"] === "android.permission.RECORD_AUDIO")) {
+      manifest["uses-permission"].push({
+        $: { "android:name": "android.permission.RECORD_AUDIO" }
+      });
+    }
+
+    const queryContainers = manifest.queries
+      ? (Array.isArray(manifest.queries) ? manifest.queries : [manifest.queries])
+      : [];
+    const hasSpeechRecognitionQuery = queryContainers.some((query) =>
+      (query.intent || []).some((intent) =>
+        (intent.action || []).some((action) =>
+          action.$?.["android:name"] === "android.speech.RecognitionService"
+        )
+      )
+    );
+    if (!hasSpeechRecognitionQuery) {
+      queryContainers.push({
+        intent: [
+          {
+            action: [
+              { $: { "android:name": "android.speech.RecognitionService" } }
+            ]
+          }
+        ]
+      });
+    }
+    manifest.queries = queryContainers;
+
     const quickReceiverName = packageName + ".widgets.QuickFavoriteReceiver";
     if (!application.receiver.some((receiver) => receiver.$?.["android:name"] === quickReceiverName)) {
       application.receiver.push({

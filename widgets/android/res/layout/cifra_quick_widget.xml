@@ -112,10 +112,26 @@
     </LinearLayout>
 
     <TextView
+        android:id="@+id/cifra_quick_widget_voice"
+        android:contentDescription="Falar com Cifra por voz"
+        android:layout_width="match_parent"
+        android:layout_height="40dp"
+        android:layout_marginTop="9dp"
+        android:background="@drawable/cifra_quick_widget_voice_bg"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:maxLines="1"
+        android:text="Falar com Cifra  ·  voz"
+        android:textColor="#A7F3D0"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+    <TextView
         android:id="@+id/cifra_quick_widget_status"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="9dp"
+        android:layout_marginTop="7dp"
         android:ellipsize="end"
         android:maxLines="1"
         android:text="Toque em um favorito para registrar."
