@@ -246,7 +246,7 @@ class CifraVoiceEntryActivity : Activity() {
     root.addView(secondaryButton, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(9) })
 
     root.addView(TextView(this).apply {
-      text = "O áudio permanece no serviço de reconhecimento do aparelho. Nada é salvo sem sua confirmação."
+      text = "O CifraWealth não recebe nem armazena o áudio. O serviço de voz do Android pode usar rede se o modo offline não estiver disponível."
       textSize = 11f
       setTextColor(Color.rgb(107, 125, 145))
       gravity = Gravity.CENTER
