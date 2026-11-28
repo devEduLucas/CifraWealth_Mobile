@@ -23,7 +23,7 @@ const configuredApiUrl =
 const rawUrl = configuredApiUrl?.trim() || getLocalHostUrl();
 
 export const API_BASE_URL = (() => {
-  let url = String(rawUrl).trim().replace(/\\/+$/, '');
+  let url = String(rawUrl).trim().replace(/\/+$/, '');
 
   // Corrige URLs digitadas sem a barra antes de "api" (ex.: :3000api).
   url = url.replace(/(:[0-9]+)(api)/i, '$1/$2');
