@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -81,6 +81,21 @@ export function AccountDeletionDialog({
             Todos os seus dados financeiros, transações, categorias e metas serão apagados permanentemente. Esta ação não pode ser desfeita.
           </Text>
 
+          <Text style={styles.label}>
+            Digite <Text style={styles.confirmWord}>EXCLUIR</Text> para confirmar
+          </Text>
+          <TextInput
+            style={styles.input}
+            value={confirmation}
+            onChangeText={onConfirmationChange}
+            placeholder="EXCLUIR"
+            placeholderTextColor={colors.textSubtle}
+            autoCapitalize="characters"
+            autoCorrect={false}
+            editable={!busy}
+            maxLength={16}
+          />
+
           {isGoogleAccount ? (
             <>
               <View style={styles.infoRow}>
@@ -114,7 +129,7 @@ export function AccountDeletionDialog({
             </>
           ) : (
             <>
-              <Text style={styles.label}>Confirme sua senha</Text>
+              <Text style={styles.label}>Confirme sua senha atual</Text>
               <TextInput
                 style={styles.input}
                 value={password}
@@ -136,21 +151,6 @@ export function AccountDeletionDialog({
               />
             </>
           )}
-
-          <Text style={styles.label}>
-            Digite <Text style={styles.confirmWord}>EXCLUIR</Text> para confirmar
-          </Text>
-          <TextInput
-            style={styles.input}
-            value={confirmation}
-            onChangeText={onConfirmationChange}
-            placeholder="EXCLUIR"
-            placeholderTextColor={colors.textSubtle}
-            autoCapitalize="characters"
-            autoCorrect={false}
-            editable={!busy}
-            maxLength={16}
-          />
 
           {error ? (
             <View style={styles.errorBox}>
