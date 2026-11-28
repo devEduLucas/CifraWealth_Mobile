@@ -448,6 +448,27 @@ class CifraVoiceEntryActivity : Activity() {
     currentDraft: VoiceDraft,
     transcript: String
   ) {
+    val suggestion = suggestCategory(currentDraft, transcript, categories)
+    if (suggestion != null) {
+      statusView.text = "Encontrei uma categoria que combina com sua fala."
+      speak("A categoria sugerida é " + suggestion.category.nome + ".")
+      AlertDialog.Builder(this)
+        .setTitle("Categoria sugerida")
+        .setMessage(
+          "Pelas palavras da sua frase, esta movimentação parece ser de " +
+            suggestion.category.nome + ".\n\n" + suggestion.reason +
+            "\n\nVocê pode usar essa sugestão, escolher outra ou criar uma categoria."
+        )
+        .setPositiveButton("Usar " + suggestion.category.nome) { _, _ ->
+          selectedCategory = suggestion.category
+          confirmDraft()
+        }
+        .setNeutralButton("Ver categorias") { _, _ -> showCategoryPicker(categories) }
+        .setNegativeButton("Criar nova") { _, _ -> openCreateCategoryDialog() }
+        .show()
+      return
+    }
+
     val explicitCategoryName = extractExplicitCategoryName(transcript)
     if (explicitCategoryName != null && categories.none { normalize(it.nome) == normalize(explicitCategoryName) }) {
       statusView.text = "Você mencionou uma categoria que ainda não existe."
@@ -465,28 +486,7 @@ class CifraVoiceEntryActivity : Activity() {
       return
     }
 
-    val suggestion = suggestCategory(currentDraft, transcript, categories)
-    if (suggestion == null) {
-      showCategoryPicker(categories)
-      return
-    }
-
-    statusView.text = "Encontrei uma categoria que combina com sua fala."
-    speak("A categoria sugerida é " + suggestion.category.nome + ".")
-    AlertDialog.Builder(this)
-      .setTitle("Categoria sugerida")
-      .setMessage(
-        "Pelas palavras da sua frase, esta movimentação parece ser de " +
-          suggestion.category.nome + ".\n\n" + suggestion.reason +
-          "\n\nVocê pode usar essa sugestão, escolher outra ou criar uma categoria."
-      )
-      .setPositiveButton("Usar " + suggestion.category.nome) { _, _ ->
-        selectedCategory = suggestion.category
-        confirmDraft()
-      }
-      .setNeutralButton("Ver categorias") { _, _ -> showCategoryPicker(categories) }
-      .setNegativeButton("Criar nova") { _, _ -> openCreateCategoryDialog() }
-      .show()
+    showCategoryPicker(categories)
   }
 
   private fun extractExplicitCategoryName(transcript: String): String? {
