@@ -15,7 +15,10 @@ Este guia separa a integração que já existe no aplicativo das etapas externas
 
 1. A conta de desenvolvedor precisa ter acesso à prévia do Connected Apps e um administrador deve aceitar os termos da plataforma.
 2. O app Android precisa existir no Google Play Console, na mesma conta de desenvolvedor usada no Connected Console. A página da loja padrão deve ter ícone e idiomas configurados. O direcionamento por país/idioma da página da loja influencia a disponibilidade do app conectado.
-3. Tenha URLs públicas e acessíveis para a Política de Privacidade e os Termos de Serviço do CifraWealth. Não use páginas que exijam login.
+3. Use as páginas públicas do frontend para a Política de Privacidade e os Termos de Serviço:
+   - Política de Privacidade: https://cifrawealth.vercel.app/politica-de-privacidade
+   - Termos de uso: https://cifrawealth.vercel.app/termos-de-uso
+   Antes de preencher o Connected Console, confirme que ambas retornam HTTP 200 sem login e que o deployment da Vercel já contém os textos de voz e widget da PR de frontend. Não use páginas que exijam login.
 4. Prepare um ícone quadrado de 512 × 512 px em PNG ou JPEG, com até 1 MB.
 5. O aparelho de homologação precisa ser Android 16 (API 36) ou superior para descobrir e executar AppFunctions. O projeto Expo SDK 58 compila com compileSdk 37.
 
