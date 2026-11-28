@@ -144,7 +144,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function deleteAccount(credentials: DeleteAccountCredentials) {
     await api.deleteAccount(credentials);
-    if (user) await storage.clearProfileStyle(user.id_usuario);
+
+    // A exclusão remota já foi concluída. Falhas na limpeza local de preferências
+    // não devem manter o usuário autenticado em uma conta que não existe mais.
+    if (user) {
+      try {
+        await storage.clearProfileStyle(user.id_usuario);
+      } catch (error) {
+        console.warn('[CifraWealth] Não foi possível limpar a personalização local do perfil:', error);
+      }
+    }
+
     await logout();
   }
 
