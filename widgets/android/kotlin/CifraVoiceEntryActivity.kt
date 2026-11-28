@@ -448,6 +448,23 @@ class CifraVoiceEntryActivity : Activity() {
     currentDraft: VoiceDraft,
     transcript: String
   ) {
+    val explicitCategoryName = extractExplicitCategoryName(transcript)
+    if (explicitCategoryName != null && categories.none { normalize(it.nome) == normalize(explicitCategoryName) }) {
+      statusView.text = "Você mencionou uma categoria que ainda não existe."
+      speak("Não encontrei a categoria " + explicitCategoryName + ". Posso criá-la agora.")
+      AlertDialog.Builder(this)
+        .setTitle("Criar essa categoria?")
+        .setMessage(
+          "Você mencionou “" + explicitCategoryName + "”, mas ela ainda não existe na sua lista. " +
+            "Quer criá-la como " + (if (currentDraft.tipo == "despesa") "despesa" else "receita") + "?"
+        )
+        .setPositiveButton("Criar e usar") { _, _ -> openCreateCategoryDialog(explicitCategoryName) }
+        .setNegativeButton("Escolher existente") { _, _ -> showCategoryPicker(categories) }
+        .setNeutralButton("Cancelar") { _, _ -> finish() }
+        .show()
+      return
+    }
+
     val suggestion = suggestCategory(currentDraft, transcript, categories)
     if (suggestion == null) {
       showCategoryPicker(categories)
@@ -470,6 +487,16 @@ class CifraVoiceEntryActivity : Activity() {
       .setNeutralButton("Ver categorias") { _, _ -> showCategoryPicker(categories) }
       .setNegativeButton("Criar nova") { _, _ -> openCreateCategoryDialog() }
       .show()
+  }
+
+  private fun extractExplicitCategoryName(transcript: String): String? {
+    val match = Regex("""(?i)\bcategoria\s+([\p{L}][\p{L}\s-]{0,48})""").find(transcript)
+      ?: return null
+    val candidate = match.groupValues[1]
+      .replace(Regex("""(?i)\s+(hoje|ontem|anteontem)\b.*$"""), "")
+      .trim()
+      .trimEnd('.', ',', ';', ':')
+    return candidate.takeIf { it.isNotBlank() && it.length <= 50 }
   }
 
   private fun suggestCategory(
@@ -544,7 +571,7 @@ class CifraVoiceEntryActivity : Activity() {
     builder.show()
   }
 
-  private fun openCreateCategoryDialog() {
+  private fun openCreateCategoryDialog(initialName: String? = null) {
     val currentDraft = draft ?: return
     val input = android.widget.EditText(this).apply {
       hint = "Ex.: Alimentação, Pets, Transporte"
@@ -556,6 +583,8 @@ class CifraVoiceEntryActivity : Activity() {
       setHintTextColor(Color.rgb(107, 125, 145))
       setPadding(dp(14), dp(12), dp(14), dp(12))
       background = rounded(Color.rgb(13, 25, 41), Color.rgb(54, 75, 98), dp(13))
+      setText(initialName.orEmpty())
+      setSelection(text.length)
     }
     val form = LinearLayout(this).apply {
       orientation = LinearLayout.VERTICAL
