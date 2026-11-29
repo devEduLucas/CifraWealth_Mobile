@@ -89,7 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return subscribeToSessionExpired(() => {
       setUser(null);
       setAuthMethod(null);
-      void clearCifraWidgetAccess().catch((error) => {
+      void revokeWidgetAccess().catch((error) => {
         console.warn('[CifraWealth] Não foi possível limpar o widget após expiração da sessão:', error);
       });
     });
