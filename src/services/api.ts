@@ -153,6 +153,17 @@ export const api = {
     return res;
   },
 
+  async getProfile(): Promise<User> {
+    return request<User>('/users/me', { method: 'GET' });
+  },
+
+  async updateProfile(input: { fullName: string; avatar?: string | null }): Promise<User> {
+    return request<User>('/users/me', {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    });
+  },
+
   async register(
     nome: string,
     sobrenome: string,
