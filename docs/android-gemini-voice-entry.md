@@ -8,12 +8,12 @@ Esta integração é Android nativa (Jetpack AppFunctions). Não cria uma tela w
 
 ## Diferença entre Android MCP e o servidor MCP do CifraWealth
 
-O CifraWealth possui duas integrações diferentes com o Gemini, que não devem ser confundidas:
+O projeto CifraWealth prepara duas integrações diferentes com o Gemini, que não devem ser confundidas. A integração Android abaixo já está no aplicativo; a expansão MCP remota está sendo preparada separadamente no backend:
 
 - **Android MCP (AppFunctions):** pertence ao aplicativo Android e expõe somente `openVoiceTransactionEntry`, que abre a tela nativa de lançamento por voz. Não recebe valor, descrição, categoria, saldo ou histórico; o usuário revisa e salva dentro do app. Esta integração precisa do AAB, do Google Play e da configuração Android MCP no Connected Console.
-- **MCP Server (Connected App):** pertence ao backend e é a integração multiplataforma. O Gemini chama diretamente `https://cifrawealth-backend.onrender.com/api/mcp` depois que cada pessoa conecta sua própria conta por OAuth. O servidor disponibiliza as ferramentas de categorias, criação de categorias e transações, consulta de transações e resumo financeiro. As criações exigem confirmação explícita. Esta integração não é implementada em Kotlin e não depende da AppFunction Android.
+- **MCP Server (Connected App):** pertence ao backend e, depois de incorporado e publicado, será a integração multiplataforma. O Gemini chama diretamente `https://cifrawealth-backend.onrender.com/api/mcp` depois que cada pessoa conecta sua própria conta por OAuth. O servidor disponibiliza as ferramentas de categorias, criação de categorias e transações, consulta de transações e resumo financeiro. As criações exigem confirmação explícita. Esta integração não é implementada em Kotlin e não depende da AppFunction Android.
 
-A interface de ajuda dentro do aplicativo explica as possibilidades e as diferenças dessas conexões. A disponibilidade do MCP Server depende da implantação e da publicação do Connected App no Google; a presença do guia no app não significa que o serviço já esteja publicado.
+A interface de ajuda dentro do aplicativo explica as possibilidades e as diferenças dessas conexões. A disponibilidade do MCP Server depende da incorporação das alterações do backend, da implantação e da publicação do Connected App no Google; a presença do guia no app não significa que o serviço já esteja publicado.
 
 ## Fluxo
 
