@@ -5,6 +5,8 @@ import { AuthMethod, ProfileStyle, User } from '../types';
 type ThemeName = 'light' | 'dark';
 
 const TOKEN_KEY = 'cifrawealth.token';
+const REFRESH_TOKEN_KEY = 'cifrawealth.refreshToken';
+const AUTH_SESSION_ID_KEY = 'cifrawealth.authSessionId';
 const USER_KEY = 'cifrawealth.user';
 const REMEMBER_KEY = 'cifrawealth.remember';
 // SecureStore só aceita letras, números, ".", "-" e "_" nas chaves
@@ -17,6 +19,8 @@ const profileKey = (id: number) => `cifrawealth.profile.${id}`;
 
 // In-memory fallback if SecureStore is running in Web/Simulator without keychain
 let memoryToken: string | null = null;
+let memoryRefreshToken: string | null = null;
+let memoryAuthSessionId: string | null = null;
 let memoryUser: User | null = null;
 let memoryRemember: boolean | null = null;
 
@@ -27,6 +31,41 @@ export const storage = {
       await SecureStore.setItemAsync(TOKEN_KEY, token);
     } catch {
       // Fallback in environments without hardware keystore
+    }
+  },
+
+  async setAuthSessionTokens(token: string, refreshToken: string, sessionId: string): Promise<void> {
+    memoryToken = token;
+    memoryRefreshToken = refreshToken;
+    memoryAuthSessionId = sessionId;
+    try {
+      await SecureStore.setItemAsync(TOKEN_KEY, token);
+      await SecureStore.setItemAsync(REFRESH_TOKEN_KEY, refreshToken);
+      await SecureStore.setItemAsync(AUTH_SESSION_ID_KEY, sessionId);
+    } catch {
+      // Keep the in-memory session on runtimes without Keychain/Keystore support.
+    }
+  },
+
+  async getRefreshToken(): Promise<string | null> {
+    if (memoryRefreshToken) return memoryRefreshToken;
+    try {
+      const token = await SecureStore.getItemAsync(REFRESH_TOKEN_KEY);
+      memoryRefreshToken = token;
+      return token;
+    } catch {
+      return memoryRefreshToken;
+    }
+  },
+
+  async getAuthSessionId(): Promise<string | null> {
+    if (memoryAuthSessionId) return memoryAuthSessionId;
+    try {
+      const sessionId = await SecureStore.getItemAsync(AUTH_SESSION_ID_KEY);
+      memoryAuthSessionId = sessionId;
+      return sessionId;
+    } catch {
+      return memoryAuthSessionId;
     }
   },
 
@@ -195,10 +234,14 @@ export const storage = {
 
   async clear(): Promise<void> {
     memoryToken = null;
+    memoryRefreshToken = null;
+    memoryAuthSessionId = null;
     memoryUser = null;
     memoryRemember = null;
     try {
       await SecureStore.deleteItemAsync(TOKEN_KEY);
+      await SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY);
+      await SecureStore.deleteItemAsync(AUTH_SESSION_ID_KEY);
       await SecureStore.deleteItemAsync(USER_KEY);
       await SecureStore.deleteItemAsync(REMEMBER_KEY);
       await SecureStore.deleteItemAsync(AUTH_METHOD_KEY);
