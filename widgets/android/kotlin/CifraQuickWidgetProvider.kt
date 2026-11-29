@@ -40,9 +40,11 @@ class CifraQuickWidgetProvider : AppWidgetProvider() {
 
       views.setTextViewText(
         R.id.cifra_quick_widget_hint,
-        if (!hasSession) "Abra o app para conectar o widget"
-        else if (favorites.length() == 0) "Falar com Cifra ou configure favoritos"
-        else "Use Falar com Cifra ou toque num favorito"
+        if (hasSession) "●  Conectado e pronto para usar" else "●  Abra o app para conectar o widget"
+      )
+      views.setTextColor(
+        R.id.cifra_quick_widget_hint,
+        Color.parseColor(if (hasSession) "#9DF2E3" else "#F3B4BF")
       )
       views.setTextViewText(R.id.cifra_quick_widget_status, QuickWidgetSecureStore.readLastStatus(context))
       views.setOnClickPendingIntent(R.id.cifra_quick_widget_brand, openWidgetSettingsIntent(context))
