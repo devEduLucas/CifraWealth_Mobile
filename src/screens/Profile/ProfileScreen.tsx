@@ -559,7 +559,7 @@ export function ProfileScreen() {
                   <View style={styles.photoActions}>
                     <TouchableOpacity
                       style={styles.photoAction}
-                      onPress={chooseProfilePhoto}
+                      onPress={() => void chooseProfilePhoto()}
                       disabled={photoBusy || photoSaving}
                       accessibilityRole="button"
                       accessibilityLabel="Escolher foto do perfil"
