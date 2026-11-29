@@ -131,7 +131,7 @@ export function ProfileScreen() {
     setEditing(true);
   }
 
-  async function chooseProfilePhoto() {
+  async function chooseProfilePhoto(uploadImmediately = false) {
     if (photoBusy || photoSaving) return;
     setPhotoBusy(true);
     setPhotoError(null);
@@ -143,12 +143,18 @@ export function ProfileScreen() {
         aspect: [1, 1],
         quality: 1,
       });
-      if (selection.canceled || !selection.assets[0]) return;
+      const asset = selection.assets?.[0];
+      if (selection.canceled || !asset) return;
 
-      // Reduz a foto e tenta níveis de compressão progressivos para respeitar
-      // o limite de 200 KB imposto pelo endpoint de perfil.
+      // Limita o arquivo de origem a 5 MB antes de decodificá-lo no aparelho.
+      if (asset.fileSize && asset.fileSize > 5 * 1024 * 1024) {
+        throw new Error('Escolha uma foto de até 5 MB.');
+      }
+
+      // Reduz a foto para 512 × 512 e comprime progressivamente até respeitar
+      // o limite de 200 KB validado pelo backend.
       const context = ImageManipulator.ImageManipulator.manipulate(
-        selection.assets[0].uri,
+        asset.uri,
         { maxWidth: 2048, maxHeight: 2048 }
       );
       context.resize({ width: 512, height: 512 });
@@ -174,13 +180,30 @@ export function ProfileScreen() {
       if (!prepared) {
         throw new Error('Não foi possível reduzir esta foto para até 200 KB. Escolha outra imagem.');
       }
+
       setPhotoDraft(prepared);
       setPhotoChanged(true);
+      setPhotoFailed(false);
+
+      // Ao tocar diretamente no avatar, a alteração é salva sem abrir o editor.
+      // No editor de personalização, a foto continua sendo salva pelo botão Salvar.
+      if (uploadImmediately) {
+        if (!user) throw new Error('Entre novamente para atualizar sua foto de perfil.');
+        setPhotoSaving(true);
+        try {
+          const updated = await api.updateProfile({ fullName, avatar: prepared });
+          await updateUser(updated);
+          setPhotoDraft(updated.foto_perfil ?? prepared);
+          setPhotoChanged(false);
+        } finally {
+          setPhotoSaving(false);
+        }
+      }
     } catch (error: unknown) {
       setPhotoError(
         error instanceof Error && error.message
           ? error.message
-          : 'Não foi possível preparar a foto. Tente novamente.'
+          : 'Não foi possível preparar ou salvar a foto. Tente novamente.'
       );
     } finally {
       setPhotoBusy(false);
@@ -338,7 +361,15 @@ export function ProfileScreen() {
           </TouchableOpacity>
         </View>
         <View style={styles.identity}>
-          <View style={[styles.avatar, { backgroundColor: shown.avatar }]}>
+          <TouchableOpacity
+            style={[styles.avatar, { backgroundColor: shown.avatar }]}
+            onPress={() => void chooseProfilePhoto(true)}
+            disabled={photoBusy || photoSaving}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel="Alterar foto do perfil"
+            accessibilityHint="Escolha uma imagem de até 5 MB. Ela será recortada e armazenada em até 200 KB."
+          >
             {user?.foto_perfil && !photoFailed ? (
               <Image
                 source={{ uri: user.foto_perfil }}
@@ -349,8 +380,19 @@ export function ProfileScreen() {
             ) : (
               <Text style={styles.avatarText}>{fullName.charAt(0).toUpperCase()}</Text>
             )}
-          </View>
+            <View style={styles.avatarCameraBadge}>
+              {photoBusy || photoSaving ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <Camera size={14} color="#FFFFFF" />
+              )}
+            </View>
+          </TouchableOpacity>
           <Text style={styles.userName}>{fullName}</Text>
+          <Text style={styles.photoTapHint}>Toque na foto para alterá-la</Text>
+          {photoError && !editing ? (
+            <Text accessibilityRole="alert" style={styles.photoError}>{photoError}</Text>
+          ) : null}
           {shown.headline ? <Text style={styles.headline}>{shown.headline}</Text> : null}
         </View>
 
@@ -512,12 +554,12 @@ export function ProfileScreen() {
                 </View>
                 <View style={styles.photoInfo}>
                   <Text style={styles.photoDescription}>
-                    Escolha uma foto quadrada. Ela será usada no perfil e na tela inicial.
+                    JPG, PNG ou WebP. Arquivo original de até 5 MB; a foto é ajustada para 512 × 512 e armazenada em até 200 KB.
                   </Text>
                   <View style={styles.photoActions}>
                     <TouchableOpacity
                       style={styles.photoAction}
-                      onPress={chooseProfilePhoto}
+                      onPress={() => void chooseProfilePhoto()}
                       disabled={photoBusy || photoSaving}
                       accessibilityRole="button"
                       accessibilityLabel="Escolher foto do perfil"
@@ -667,6 +709,19 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     borderWidth: 4,
     borderColor: colors.background,
   },
+  avatarCameraBadge: {
+    position: 'absolute',
+    right: -2,
+    bottom: -2,
+    width: 29,
+    height: 29,
+    borderRadius: radii.full,
+    borderWidth: 2,
+    borderColor: colors.background,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   avatarText: { fontSize: 36, fontWeight: '800', color: '#FFFFFF' },
   avatarImage: { width: 80, height: 80, borderRadius: radii.full },
   photoEditRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
@@ -699,6 +754,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   editorScroll: { flexGrow: 0, flexShrink: 1, maxHeight: '100%' },
   editorScrollContent: { paddingBottom: spacing.sm },
   userName: { fontSize: 22, fontWeight: '800', color: colors.text, marginTop: spacing.sm },
+  photoTapHint: { fontSize: 11, color: colors.textSubtle, marginTop: 3 },
   headline: { fontSize: 14, color: colors.textMuted, marginTop: 2 },
   body: { padding: spacing.screenPadding, marginTop: spacing.base },
   sectionTitle: {
