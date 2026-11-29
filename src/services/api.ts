@@ -30,6 +30,13 @@ export class ApiError extends Error {
     this.name = 'ApiError';
     this.status = status;
   }
+
+function assertSecureApiUrl(url: string): void {
+  const isDevelopment = typeof __DEV__ !== 'undefined' && __DEV__;
+  if (!isDevelopment && !/^https:\/\//i.test(url)) {
+    throw new ApiError('A conexão segura com o servidor não está configurada.', 0);
+  }
+}
 }
 
 let refreshInFlight: Promise<string | null> | null = null;
@@ -46,6 +53,7 @@ async function refreshAccessToken(): Promise<string | null> {
     }
 
     const url = `${API_BASE_URL.replace(/\/+$/, '')}/auth/refresh`;
+    assertSecureApiUrl(url);
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), AUTH_REQUEST_TIMEOUT_MS);
 
@@ -124,11 +132,7 @@ async function request<T>(
   const fullUrl = `${baseUrl}${cleanPath}`;
 
   // Never send credentials or financial data over cleartext outside development.
-  const isDevelopment = typeof __DEV__ !== 'undefined' && __DEV__;
-  const isSecureUrl = /^https:\/\//i.test(fullUrl);
-  if (!isDevelopment && !isSecureUrl) {
-    throw new ApiError('A conexão segura com o servidor não está configurada.', 0);
-  }
+  assertSecureApiUrl(fullUrl);
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
@@ -228,11 +232,21 @@ export const api = {
     const refreshToken = await storage.getRefreshToken();
     if (!refreshToken) return;
 
-    const response = await fetch(`${API_BASE_URL.replace(/\/+$/, '')}/auth/logout`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refreshToken }),
-    });
+    const url = `${API_BASE_URL.replace(/\/+$/, '')}/auth/logout`;
+    assertSecureApiUrl(url);
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), AUTH_REQUEST_TIMEOUT_MS);
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken }),
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timeout);
+    }
 
     if (!response.ok && response.status !== 401) {
       throw new ApiError('Não foi possível revogar a sessão no servidor.', response.status);
