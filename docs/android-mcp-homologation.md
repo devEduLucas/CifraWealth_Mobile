@@ -1,6 +1,17 @@
 # Homologação Android MCP, voz e widget
 
-Este guia separa a integração que já existe no aplicativo das etapas externas de cadastro, distribuição e revisão no Google.
+Este guia trata especificamente do **Android MCP (Jetpack AppFunctions)**. O projeto também prepara um **MCP Server** no backend para o Connected App multiplataforma do Gemini; a expansão do servidor depende da incorporação e implantação da PR do backend. São duas conexões diferentes e devem ser homologadas separadamente.
+
+## Não confundir as duas integrações
+
+| Integração | Onde está implementada | O que o Gemini consegue fazer | Publicação |
+|---|---|---|---|
+| Android MCP / AppFunctions | Aplicativo Android | Abrir a tela nativa de lançamento por voz | AAB no Google Play + Connected App Android MCP |
+| MCP Server | Backend CifraWealth | Consultar categorias, criar categorias, registrar transações, consultar transações e obter resumo financeiro, após autorização | Endpoint HTTPS + OAuth/PKCE + Connected App do tipo MCP Server |
+
+O servidor MCP é chamado diretamente pelo Gemini e não depende da AppFunction Android. A AppFunction existente não deve ser ampliada para receber parâmetros financeiros: ela continua apenas abrindo a tela de voz, onde a pessoa revisa e salva a movimentação. A ajuda dentro do app descreve essa diferença para evitar que o usuário confunda os recursos.
+
+Este documento continua focado na homologação Android: AAB, Play Console, AppFunctions e o fluxo de voz/widget. Para o servidor MCP, siga o guia de publicação mantido no repositório Backend: `docs/gemini-connected-app-mcp.md`.
 
 ## Estado funcional já implementado
 
