@@ -33,6 +33,8 @@ export interface ProfileStyle {
 export interface AuthResponse {
   user: User;
   token: string;
+  refreshToken?: string;
+  sessionId?: string;
 }
 
 export interface CategoryBreakdownItem {

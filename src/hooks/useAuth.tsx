@@ -4,6 +4,7 @@ import { storage } from '../services/storage';
 import { api } from '../services/api';
 import { AuthMethod, DeleteAccountCredentials, User } from '../types';
 import { API_BASE_URL } from '../services/config';
+import { subscribeToSessionExpired } from '../services/sessionEvents';
 import {
   clearCifraWidgetAccess,
   setCifraWidgetFavorites,
@@ -30,17 +31,23 @@ function provisionWidgetAccess(): Promise<void> {
   if (Platform.OS !== 'android') return Promise.resolve();
 
   const task = widgetProvisioningQueue.then(async () => {
-    // Read favorites before rotating the device credential. If the API is down,
-    // an existing widget session remains usable instead of being invalidated.
-    const normalToken = await storage.getToken();
-    if (!normalToken) return;
+    // O identificador da sessão é estável mesmo quando o access token é renovado.
+    const initialSessionId = await storage.getAuthSessionId();
+    const initialToken = await storage.getToken();
+    if (!initialSessionId && !initialToken) return;
+
+    const isSameSession = async () => {
+      const currentSessionId = await storage.getAuthSessionId();
+      if (initialSessionId) return currentSessionId === initialSessionId;
+      return (await storage.getToken()) === initialToken;
+    };
 
     const deviceId = await storage.getWidgetDeviceId();
     const favorites = await api.listWidgetFavorites();
-    if ((await storage.getToken()) !== normalToken) return;
+    if (!(await isSameSession())) return;
 
     const session = await api.createWidgetSession(deviceId);
-    if ((await storage.getToken()) !== normalToken) return;
+    if (!(await isSameSession())) return;
 
     await setCifraWidgetFavorites(favorites);
     await setCifraWidgetSessionToken(session.token, API_BASE_URL);
@@ -77,6 +84,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [authMethod, setAuthMethod] = useState<AuthMethod | null>(null);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    return subscribeToSessionExpired(() => {
+      setUser(null);
+      setAuthMethod(null);
+      void revokeWidgetAccess().catch((error) => {
+        console.warn('[CifraWealth] Não foi possível limpar o widget após expiração da sessão:', error);
+      });
+    });
+  }, []);
 
   useEffect(() => {
     async function loadStorageData() {
@@ -143,6 +160,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function logout() {
     await revokeWidgetAccess();
+    try {
+      await api.revokeAuthSession();
+    } catch (error) {
+      // Logout local deve funcionar mesmo sem rede; o refresh token expira por inatividade.
+      console.warn('[CifraWealth] Não foi possível revogar a sessão no servidor agora:', error);
+    }
     await storage.clear();
     setAuthMethod(null);
     setUser(null);
