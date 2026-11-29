@@ -279,7 +279,7 @@ export function HelpCenterModal({ visible, onClose, navigationRef }: HelpCenterM
 
 const createStyles = (colors: ThemeColors) => StyleSheet.create({
   modalRoot: { flex: 1, justifyContent: 'flex-end' },
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.48)' },
+  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.48)' },
   safeArea: { flex: 1, justifyContent: 'flex-end' },
   sheet: {
     maxHeight: '91%',
