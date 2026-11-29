@@ -22,6 +22,7 @@ import {
   ChevronUp,
   Scale,
   AlertCircle,
+  HelpCircle,
 } from 'lucide-react-native';
 import { spacing, radii, useColors, ThemeColors, makeTypography } from '../../theme';
 import { Card } from '../../components/common/Card';
@@ -40,6 +41,7 @@ import { usePrivacy } from '../../hooks/usePrivacy';
 
 interface DashboardScreenProps {
   navigation: any;
+  onHelpPress: () => void;
 }
 
 const MONTHS_SHORT = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
@@ -67,7 +69,7 @@ function lastSixMonths(items: MonthlyReportItem[]) {
   });
 }
 
-export function DashboardScreen({ navigation }: DashboardScreenProps) {
+export function DashboardScreen({ navigation, onHelpPress }: DashboardScreenProps) {
   const colors = useColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const { user } = useAuth();
@@ -234,6 +236,15 @@ export function DashboardScreen({ navigation }: DashboardScreenProps) {
           onPress={toggleHidden}
         >
           {hidden ? <EyeOff size={20} color={colors.textSecondary} /> : <Eye size={20} color={colors.textSecondary} />}
+        </TouchableOpacity>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Abrir ajuda"
+          accessibilityHint="Abre a central de ajuda e o tour guiado."
+          style={styles.iconButton}
+          onPress={onHelpPress}
+        >
+          <HelpCircle size={20} color={colors.textSecondary} />
         </TouchableOpacity>
         <TouchableOpacity
           accessibilityRole="button"
