@@ -30,14 +30,20 @@ export function TabNavigator({ navigationRef }: { navigationRef: any }) {
     >
       <Tab.Screen
         name="Dashboard"
-        component={DashboardScreen}
         options={{
           tabBarLabel: 'Início',
           tabBarIcon: ({ color, size }) => (
             <LayoutDashboard color={color} size={size} />
           ),
         }}
-      />
+      >
+        {({ navigation }) => (
+          <DashboardScreen
+            navigation={navigation}
+            onHelpPress={() => setHelpVisible(true)}
+          />
+        )}
+      </Tab.Screen>
       <Tab.Screen
         name="Transactions"
         component={TransactionsScreen}
