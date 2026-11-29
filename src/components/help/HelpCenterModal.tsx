@@ -17,6 +17,7 @@ import {
   List,
   Tag,
   Target,
+  Sparkles,
   TrendingUp,
   UserRound,
   Wallet,
@@ -105,6 +106,19 @@ const TOPICS = [
     ],
     note: 'A foto fica associada à sua conta e é sincronizada com o site. A imagem escolhida é reduzida antes do envio.',
   },
+  {
+    id: 'gemini',
+    title: 'Gemini e apps conectados',
+    Icon: Sparkles,
+    summary: 'Use o CifraWealth com o Gemini, mantendo o controle dos seus dados.',
+    steps: [
+      'Quando o Connected App MCP do CifraWealth estiver disponível no Gemini e você conectar sua conta, poderá pedir ao assistente para consultar suas categorias, criar categorias, registrar receitas e despesas, consultar transações com filtros e obter um resumo financeiro.',
+      'As consultas acontecem quando você solicita. A consulta de transações respeita os filtros escolhidos; o resumo considera somente movimentações confirmadas no período informado.',
+      'Antes de criar uma categoria ou movimentação, confira os dados e confirme a ação no Gemini. Conectar sua conta não autoriza lançamentos futuros automaticamente.',
+      'A integração não transfere dinheiro, não acessa contas bancárias externas e não permite editar ou excluir seus registros. Você pode revogar o acesso nas configurações de apps conectados do Gemini.',
+    ],
+    note: 'O Connected App MCP usa o servidor seguro do CifraWealth. Ele é diferente da ação Android que abre o lançamento por voz: nessa ação nativa, o app apenas abre a tela, e você revisa e salva a movimentação dentro do CifraWealth.',
+  },
 ];
 
 interface HelpCenterModalProps {
@@ -189,10 +203,12 @@ export function HelpCenterModal({ visible, onClose, navigationRef }: HelpCenterM
                   <Text style={styles.noteTitle}>Importante</Text>
                   <Text style={styles.noteText}>{tourItem.note}</Text>
                 </View>
-                <TouchableOpacity style={styles.openRouteButton} onPress={() => openRoute(tourItem.route)} accessibilityRole="button">
-                  <Text style={styles.openRouteText}>Abrir {tourItem.title.toLowerCase()}</Text>
-                  <ChevronRight size={18} color={colors.textInverse} />
-                </TouchableOpacity>
+                {tourItem.route ? (
+                  <TouchableOpacity style={styles.openRouteButton} onPress={() => openRoute(tourItem.route!)} accessibilityRole="button">
+                    <Text style={styles.openRouteText}>Abrir {tourItem.title.toLowerCase()}</Text>
+                    <ChevronRight size={18} color={colors.textInverse} />
+                  </TouchableOpacity>
+                ) : null}
                 <View style={styles.footerActions}>
                   <TouchableOpacity
                     style={[styles.secondaryAction, tourIndex === 0 && styles.actionDisabled]}
@@ -228,10 +244,12 @@ export function HelpCenterModal({ visible, onClose, navigationRef }: HelpCenterM
                   <Text style={styles.noteTitle}>Importante</Text>
                   <Text style={styles.noteText}>{topic.note}</Text>
                 </View>
-                <TouchableOpacity style={styles.openRouteButton} onPress={() => openRoute(topic.route)} accessibilityRole="button">
-                  <Text style={styles.openRouteText}>Abrir {topic.title.toLowerCase()}</Text>
-                  <ChevronRight size={18} color={colors.textInverse} />
-                </TouchableOpacity>
+                {topic.route ? (
+                  <TouchableOpacity style={styles.openRouteButton} onPress={() => openRoute(topic.route!)} accessibilityRole="button">
+                    <Text style={styles.openRouteText}>Abrir {topic.title.toLowerCase()}</Text>
+                    <ChevronRight size={18} color={colors.textInverse} />
+                  </TouchableOpacity>
+                ) : null}
                 <TouchableOpacity style={styles.backToTopics} onPress={() => setTopicId(null)} accessibilityRole="button">
                   <ChevronLeft size={16} color={colors.primary} />
                   <Text style={styles.backToTopicsText}>Voltar aos assuntos</Text>
