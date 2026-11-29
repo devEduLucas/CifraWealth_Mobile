@@ -6,14 +6,14 @@
     android:viewportHeight="48">
     <path
         android:fillColor="@android:color/transparent"
-        android:pathData="M13,15 C7.477,15 3,19.477 3,25 s4.477,10 10,10 c4.2,0 7.8,-2.6 9.3,-6.3 l3.4,-8.4 c1.5,-3.7 5.1,-6.3 9.3,-6.3 5.523,0 10,4.477 10,10 s-4.477,10 -10,10 c-4.2,0 -7.8,-2.6 -9.3,-6.3 l-3.4,-8.4 C21.3,15.6 17.7,13 13.5,13"
+        android:pathData="M24,11 C16,4 6,8 6,17 C6,26 16,30 24,23"
         android:strokeColor="#55B5F7"
         android:strokeWidth="3.8"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
     <path
         android:fillColor="@android:color/transparent"
-        android:pathData="M23.6,20.3 C25.1,16.6 28.7,14 32.9,14 C38.423,14 42.9,18.477 42.9,24 C42.9,29.523 38.423,34 32.9,34 C28.7,34 25.1,31.4 23.6,27.7"
+        android:pathData="M24,11 C32,4 42,8 42,17 C42,26 32,30 24,23"
         android:strokeColor="#22CDBF"
         android:strokeWidth="3.8"
         android:strokeLineCap="round"
