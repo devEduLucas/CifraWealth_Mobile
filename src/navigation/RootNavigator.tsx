@@ -133,7 +133,7 @@ function RootContent() {
       theme={navTheme}
       onReady={() => setNavigationReady(true)}
     >
-      {isAuthenticated ? <TabNavigator /> : <AuthNavigator />}
+      {isAuthenticated ? <TabNavigator navigationRef={navigationRef} /> : <AuthNavigator /> }
     </NavigationContainer>
   );
 

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Animated, LayoutChangeEvent } from 'react-native';
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { HelpCircle } from 'lucide-react-native';
 import { radii, spacing, useColors, ThemeColors } from '../../theme';
 
 // Telas que existem no navegador mas não aparecem na barra (acesso pelo avatar)
@@ -13,7 +14,11 @@ const ROW_HEIGHT = 68;
 const PILL_HEIGHT = ROW_HEIGHT + BORDER * 2;
 const CIRCLE = 56;
 
-export function FloatingTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
+interface FloatingTabBarWithHelpProps extends BottomTabBarProps {
+  onHelpPress?: () => void;
+}
+
+export function FloatingTabBar({ state, descriptors, navigation, onHelpPress }: FloatingTabBarWithHelpProps) {
   const colors = useColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const insets = useSafeAreaInsets();
@@ -63,6 +68,17 @@ export function FloatingTabBar({ state, descriptors, navigation }: BottomTabBarP
 
   return (
     <View style={[styles.wrapper, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
+      {onHelpPress ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Abrir ajuda e tour guiado"
+          accessibilityHint="Mostra orientações para usar o aplicativo."
+          onPress={onHelpPress}
+          style={styles.helpButton}
+        >
+          <HelpCircle size={23} color={colors.textInverse} />
+        </Pressable>
+      ) : null}
       <View style={styles.pill}>
         <View style={styles.row} onLayout={onLayout}>
           {/* Círculo ativo: desliza entre as abas e carrega o ícone da aba atual */}
@@ -133,6 +149,25 @@ const createStyles = (colors: ThemeColors) =>
       backgroundColor: colors.background,
       paddingHorizontal: spacing.base,
       paddingTop: spacing.sm,
+    },
+    helpButton: {
+      position: 'absolute',
+      zIndex: 20,
+      elevation: 12,
+      right: spacing.screenPadding,
+      bottom: PILL_HEIGHT + spacing.xl,
+      width: 48,
+      height: 48,
+      borderRadius: radii.full,
+      backgroundColor: colors.primary,
+      borderWidth: 1,
+      borderColor: colors.primary,
+      alignItems: 'center',
+      justifyContent: 'center',
+      shadowColor: '#000000',
+      shadowOpacity: 0.22,
+      shadowRadius: 10,
+      shadowOffset: { width: 0, height: 4 },
     },
     pill: {
       height: PILL_HEIGHT,

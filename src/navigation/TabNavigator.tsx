@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import {
   LayoutDashboard,
@@ -14,13 +15,17 @@ import { CategoriesScreen } from '../screens/Categories/CategoriesScreen';
 import { GoalsScreen } from '../screens/Goals/GoalsScreen';
 import { ReportsScreen } from '../screens/Reports/ReportsScreen';
 import { ProfileScreen } from '../screens/Profile/ProfileScreen';
+import { HelpCenterModal } from '../components/help/HelpCenterModal';
 
 const Tab = createBottomTabNavigator();
 
-export function TabNavigator() {
+export function TabNavigator({ navigationRef }: { navigationRef: any }) {
+  const [helpVisible, setHelpVisible] = useState(false);
+
   return (
+    <View style={{ flex: 1 }}>
     <Tab.Navigator
-      tabBar={(props) => <FloatingTabBar {...props} />}
+      tabBar={(props) => <FloatingTabBar {...props} onHelpPress={() => setHelpVisible(true)} />}
       screenOptions={{ headerShown: false }}
     >
       <Tab.Screen
@@ -70,5 +75,11 @@ export function TabNavigator() {
       {/* Fora da barra: aberta pelo avatar do Dashboard */}
       <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>
+    <HelpCenterModal
+      visible={helpVisible}
+      onClose={() => setHelpVisible(false)}
+      navigationRef={navigationRef}
+    />
+    </View>
   );
 }

@@ -7,6 +7,10 @@ export interface User {
   nome: string;
   sobrenome: string | null;
   email: string;
+  foto_perfil?: string | null;
+  capa_perfil?: string | null;
+  tem_senha?: boolean;
+  acesso_google?: boolean;
 }
 
 export type AuthMethod = 'email' | 'google';
