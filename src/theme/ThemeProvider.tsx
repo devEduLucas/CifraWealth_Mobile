@@ -1,5 +1,4 @@
 import React, {
-  Animated,
   createContext,
   ReactNode,
   useCallback,
@@ -9,7 +8,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
 import { darkColors, lightColors, ThemeColors } from './colors';
 import { makeTypography } from './typography';
 import { storage } from '../services/storage';
