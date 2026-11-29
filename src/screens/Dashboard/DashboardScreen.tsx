@@ -1,7 +1,8 @@
-import React, { useCallback, useRef, useState, useMemo } from 'react';
+import React, { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import {
   View,
   Text,
+  Image,
   StyleSheet,
   ScrollView,
   RefreshControl,
@@ -70,6 +71,8 @@ export function DashboardScreen({ navigation }: DashboardScreenProps) {
   const colors = useColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const { user } = useAuth();
+  const [avatarFailed, setAvatarFailed] = useState(false);
+  useEffect(() => setAvatarFailed(false), [user?.foto_perfil]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const { hidden, toggleHidden, money } = usePrivacy();
@@ -238,7 +241,16 @@ export function DashboardScreen({ navigation }: DashboardScreenProps) {
           style={styles.avatarButton}
           onPress={() => navigation.navigate('Profile')}
         >
-          <Text style={styles.avatarText}>{initial}</Text>
+          {user?.foto_perfil && !avatarFailed ? (
+            <Image
+              source={{ uri: user.foto_perfil }}
+              style={styles.avatarImage}
+              resizeMode="cover"
+              onError={() => setAvatarFailed(true)}
+            />
+          ) : (
+            <Text style={styles.avatarText}>{initial}</Text>
+          )}
         </TouchableOpacity>
       </View>
 
@@ -657,7 +669,9 @@ const createStyles = (colors: ThemeColors) => {
       backgroundColor: colors.primary,
       alignItems: 'center',
       justifyContent: 'center',
+      overflow: 'hidden',
     },
+    avatarImage: { width: 44, height: 44, borderRadius: radii.full },
     avatarText: { fontSize: 17, fontWeight: '700', color: colors.textInverse },
     fatal: { marginTop: spacing.sm },
     fatalButton: { marginTop: spacing.md },
