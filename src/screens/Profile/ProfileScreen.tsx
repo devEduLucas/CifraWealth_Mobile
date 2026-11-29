@@ -1,7 +1,9 @@
-import React, { useEffect, useState, useMemo, useRef } from 'react';
+import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import {
   View,
   Text,
+  Image,
+  ActivityIndicator,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
@@ -12,6 +14,9 @@ import {
   Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
+import * as ImagePicker from 'expo-image-picker';
+import * as ImageManipulator from 'expo-image-manipulator';
 import {
   Mail,
   Eye,
@@ -23,6 +28,8 @@ import {
   Check,
   Sun,
   Moon,
+  Camera,
+  X,
 } from 'lucide-react-native';
 import { spacing, radii, useColors, useTheme, ThemeColors } from '../../theme';
 import { Card } from '../../components/common/Card';
@@ -61,12 +68,18 @@ function maskEmail(email: string) {
 export function ProfileScreen() {
   const colors = useColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const { user, authMethod, logout, deleteAccount } = useAuth();
+  const { user, authMethod, logout, deleteAccount, updateUser } = useAuth();
   const { name: themeName, setTheme } = useTheme();
 
   const [style, setStyle] = useState<ProfileStyle>(DEFAULT_STYLE);
   const [draft, setDraft] = useState<ProfileStyle>(DEFAULT_STYLE);
   const [editing, setEditing] = useState(false);
+  const [photoDraft, setPhotoDraft] = useState<string | null>(user?.foto_perfil ?? null);
+  const [photoChanged, setPhotoChanged] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoSaving, setPhotoSaving] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [photoFailed, setPhotoFailed] = useState(false);
   const [emailHidden, setEmailHidden] = useState(true);
   const [dialog, setDialog] = useState<'logout' | 'delete' | null>(null);
   const [dialogBusy, setDialogBusy] = useState(false);
@@ -89,16 +102,119 @@ export function ProfileScreen() {
     });
   }, [user?.id_usuario]);
 
+  useEffect(() => {
+    setPhotoFailed(false);
+  }, [user?.foto_perfil]);
+
+  // Atualiza o perfil ao abrir esta tela, refletindo alterações feitas também no site.
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      api.getProfile()
+        .then((profile) => {
+          if (active) void updateUser(profile);
+        })
+        .catch((error: unknown) => {
+          if (active) console.warn('[CifraWealth] Não foi possível atualizar o perfil:', error);
+        });
+      return () => {
+        active = false;
+      };
+    }, [updateUser])
+  );
+
   function openEditor() {
     setDraft(style);
+    setPhotoDraft(user?.foto_perfil ?? null);
+    setPhotoChanged(false);
+    setPhotoError(null);
     setEditing(true);
   }
 
+  async function chooseProfilePhoto() {
+    if (photoBusy || photoSaving) return;
+    setPhotoBusy(true);
+    setPhotoError(null);
+    try {
+      // O seletor nativo permite escolher e recortar a foto em formato quadrado.
+      const selection = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 1,
+      });
+      if (selection.canceled || !selection.assets[0]) return;
+
+      // Reduz a foto e tenta níveis de compressão progressivos para respeitar
+      // o limite de 200 KB imposto pelo endpoint de perfil.
+      const context = ImageManipulator.ImageManipulator.manipulate(
+        selection.assets[0].uri,
+        { maxWidth: 2048, maxHeight: 2048 }
+      );
+      context.resize({ width: 512, height: 512 });
+      const rendered = await context.renderAsync();
+      let prepared: string | null = null;
+
+      for (const quality of [0.84, 0.72, 0.60, 0.48, 0.36]) {
+        const result = await rendered.saveAsync({
+          format: ImageManipulator.SaveFormat.JPEG,
+          compress: quality,
+          base64: true,
+        });
+        const encoded = result.base64;
+        if (!encoded) continue;
+        const padding = encoded.endsWith('==') ? 2 : encoded.endsWith('=') ? 1 : 0;
+        const byteLength = Math.floor((encoded.length * 3) / 4) - padding;
+        if (byteLength <= 200 * 1024 && encoded.length <= 275000) {
+          prepared = `data:image/jpeg;base64,${encoded}`;
+          break;
+        }
+      }
+
+      if (!prepared) {
+        throw new Error('Não foi possível reduzir esta foto para até 200 KB. Escolha outra imagem.');
+      }
+      setPhotoDraft(prepared);
+      setPhotoChanged(true);
+    } catch (error: unknown) {
+      setPhotoError(
+        error instanceof Error && error.message
+          ? error.message
+          : 'Não foi possível preparar a foto. Tente novamente.'
+      );
+    } finally {
+      setPhotoBusy(false);
+    }
+  }
+
+  function removeProfilePhoto() {
+    setPhotoDraft(null);
+    setPhotoChanged(true);
+    setPhotoError(null);
+  }
+
   async function saveEditor() {
+    if (photoBusy || photoSaving) return;
     const next = { ...draft, headline: draft.headline.trim() };
-    setStyle(next);
-    setEditing(false);
-    if (user) await storage.setProfileStyle(user.id_usuario, next);
+    setPhotoSaving(true);
+    setPhotoError(null);
+    try {
+      if (user && photoChanged) {
+        const updated = await api.updateProfile({ fullName, avatar: photoDraft });
+        await updateUser(updated);
+      }
+      setStyle(next);
+      if (user) await storage.setProfileStyle(user.id_usuario, next);
+      setEditing(false);
+    } catch (error: unknown) {
+      setPhotoError(
+        error instanceof Error && error.message
+          ? error.message
+          : 'Não foi possível salvar sua foto. Verifique a conexão e tente novamente.'
+      );
+    } finally {
+      setPhotoSaving(false);
+    }
   }
 
   function openDialog(kind: 'logout' | 'delete') {
@@ -223,7 +339,16 @@ export function ProfileScreen() {
         </View>
         <View style={styles.identity}>
           <View style={[styles.avatar, { backgroundColor: shown.avatar }]}>
-            <Text style={styles.avatarText}>{fullName.charAt(0).toUpperCase()}</Text>
+            {user?.foto_perfil && !photoFailed ? (
+              <Image
+                source={{ uri: user.foto_perfil }}
+                style={styles.avatarImage}
+                resizeMode="cover"
+                onError={() => setPhotoFailed(true)}
+              />
+            ) : (
+              <Text style={styles.avatarText}>{fullName.charAt(0).toUpperCase()}</Text>
+            )}
           </View>
           <Text style={styles.userName}>{fullName}</Text>
           {shown.headline ? <Text style={styles.headline}>{shown.headline}</Text> : null}
@@ -360,12 +485,68 @@ export function ProfileScreen() {
           style={styles.modalRoot}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
-          <Pressable style={styles.backdrop} onPress={() => setEditing(false)} />
+          <Pressable
+            style={styles.backdrop}
+            onPress={() => {
+              if (!photoBusy && !photoSaving) setEditing(false);
+            }}
+          />
           <View style={styles.sheet}>
             <View style={styles.sheetHandle} />
             <Text style={styles.sheetTitle}>Personalizar perfil</Text>
 
-            <Text style={styles.fieldLabel}>Cor do banner</Text>
+            <ScrollView
+              style={styles.editorScroll}
+              contentContainerStyle={styles.editorScrollContent}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+            >
+              <Text style={styles.fieldLabel}>Foto do perfil</Text>
+              <View style={styles.photoEditRow}>
+                <View style={[styles.photoPreview, { backgroundColor: draft.avatar }]}>
+                  {photoDraft ? (
+                    <Image source={{ uri: photoDraft }} style={styles.photoPreviewImage} resizeMode="cover" />
+                  ) : (
+                    <Text style={styles.photoPreviewInitial}>{fullName.charAt(0).toUpperCase()}</Text>
+                  )}
+                </View>
+                <View style={styles.photoInfo}>
+                  <Text style={styles.photoDescription}>
+                    Escolha uma foto quadrada. Ela será usada no perfil e na tela inicial.
+                  </Text>
+                  <View style={styles.photoActions}>
+                    <TouchableOpacity
+                      style={styles.photoAction}
+                      onPress={chooseProfilePhoto}
+                      disabled={photoBusy || photoSaving}
+                      accessibilityRole="button"
+                      accessibilityLabel="Escolher foto do perfil"
+                    >
+                      {photoBusy ? (
+                        <ActivityIndicator size="small" color={colors.primary} />
+                      ) : (
+                        <Camera size={15} color={colors.primary} />
+                      )}
+                      <Text style={styles.photoActionText}>Escolher foto</Text>
+                    </TouchableOpacity>
+                    {photoDraft ? (
+                      <TouchableOpacity
+                        style={styles.photoAction}
+                        onPress={removeProfilePhoto}
+                        disabled={photoBusy || photoSaving}
+                        accessibilityRole="button"
+                        accessibilityLabel="Remover foto do perfil"
+                      >
+                        <X size={15} color={colors.negative} />
+                        <Text style={[styles.photoActionText, { color: colors.negative }]}>Remover</Text>
+                      </TouchableOpacity>
+                    ) : null}
+                  </View>
+                </View>
+              </View>
+              {photoError ? <Text accessibilityRole="alert" style={styles.photoError}>{photoError}</Text> : null}
+
+              <Text style={styles.fieldLabel}>Cor do banner</Text>
             <View style={styles.swatches}>
               {PALETTE.map((c) => (
                 <Swatch
@@ -401,15 +582,23 @@ export function ProfileScreen() {
               maxLength={40}
             />
 
-            <View style={styles.sheetActions}>
-              <Button
-                title="Cancelar"
-                variant="secondary"
-                onPress={() => setEditing(false)}
-                style={styles.sheetButton}
-              />
-              <Button title="Salvar" onPress={saveEditor} style={styles.sheetButton} />
-            </View>
+              <View style={styles.sheetActions}>
+                <Button
+                  title="Cancelar"
+                  variant="secondary"
+                  disabled={photoSaving || photoBusy}
+                  onPress={() => setEditing(false)}
+                  style={styles.sheetButton}
+                />
+                <Button
+                  title="Salvar"
+                  onPress={saveEditor}
+                  loading={photoSaving}
+                  disabled={photoBusy}
+                  style={styles.sheetButton}
+                />
+              </View>
+            </ScrollView>
           </View>
         </KeyboardAvoidingView>
       </Modal>
@@ -479,6 +668,36 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     borderColor: colors.background,
   },
   avatarText: { fontSize: 36, fontWeight: '800', color: '#FFFFFF' },
+  avatarImage: { width: 80, height: 80, borderRadius: radii.full },
+  photoEditRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  photoPreview: {
+    width: 68,
+    height: 68,
+    borderRadius: radii.full,
+    borderWidth: 2,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  photoPreviewImage: { width: 64, height: 64, borderRadius: radii.full },
+  photoPreviewInitial: { fontSize: 26, fontWeight: '800', color: '#FFFFFF' },
+  photoInfo: { flex: 1, minWidth: 0 },
+  photoDescription: { fontSize: 12, lineHeight: 17, color: colors.textMuted },
+  photoActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.sm },
+  photoAction: {
+    minHeight: 34,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radii.md,
+    backgroundColor: colors.surfaceElevated,
+  },
+  photoActionText: { fontSize: 12, fontWeight: '700', color: colors.primary },
+  photoError: { color: colors.negative, fontSize: 12, lineHeight: 17, marginTop: spacing.sm },
+  editorScroll: { flexGrow: 0, flexShrink: 1, maxHeight: '100%' },
+  editorScrollContent: { paddingBottom: spacing.sm },
   userName: { fontSize: 22, fontWeight: '800', color: colors.text, marginTop: spacing.sm },
   headline: { fontSize: 14, color: colors.textMuted, marginTop: 2 },
   body: { padding: spacing.screenPadding, marginTop: spacing.base },
@@ -523,11 +742,13 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   modalRoot: { flex: 1, justifyContent: 'flex-end' },
   backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(0,0,0,0.35)' },
   sheet: {
+    maxHeight: '88%',
     backgroundColor: colors.surface,
     borderTopLeftRadius: radii.xl,
     borderTopRightRadius: radii.xl,
     padding: spacing.lg,
     paddingBottom: spacing.xxl,
+    overflow: 'hidden',
   },
   sheetHandle: {
     alignSelf: 'center',
