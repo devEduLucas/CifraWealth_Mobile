@@ -63,15 +63,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:letterSpacing="0.12"
-                android:text="SEU FINANCEIRO,"
-                android:textColor="#45E2D0"
-                android:textSize="10sp"
-                android:textStyle="bold" />
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:letterSpacing="0.12"
-                android:text="MAIS SIMPLES"
+                android:text="SEU FINANCEIRO,\nMAIS SIMPLES"
                 android:textColor="#45E2D0"
                 android:textSize="10sp"
                 android:textStyle="bold" />
