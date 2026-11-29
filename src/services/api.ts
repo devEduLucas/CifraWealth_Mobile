@@ -18,6 +18,10 @@ import {
   WidgetFavoriteInput,
 } from '../types';
 
+const DEFAULT_REQUEST_TIMEOUT_MS = 30_000;
+const AUTH_REQUEST_TIMEOUT_MS = 60_000;
+const FILE_IMPORT_TIMEOUT_MS = 120_000;
+
 export class ApiError extends Error {
   status: number;
   constructor(message: string, status: number) {
@@ -30,7 +34,8 @@ export class ApiError extends Error {
 async function request<T>(
   path: string,
   options: RequestInit = {},
-  requiresAuth = true
+  requiresAuth = true,
+  timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS
 ): Promise<T> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -47,34 +52,47 @@ async function request<T>(
   const baseUrl = API_BASE_URL.replace(/\/+$/, '');
   const cleanPath = path.startsWith('/') ? path : `/${path}`;
   const fullUrl = `${baseUrl}${cleanPath}`;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
-  let response: Response;
   try {
-    response = await fetch(fullUrl, {
+    const response = await fetch(fullUrl, {
       ...options,
       headers,
+      signal: controller.signal,
     });
+
+    if (requiresAuth && response.status === 401) {
+      await storage.clear();
+      throw new ApiError('Sessão expirada. Faça login novamente.', 401);
+    }
+
+    const data = await response.json().catch(() => null);
+
+    if (!response.ok) {
+      const message = data?.message || data?.error || `Erro HTTP ${response.status}`;
+      throw new ApiError(message, response.status);
+    }
+
+    return data as T;
   } catch (err) {
-    console.error(`[CifraMobile API Error] Falha de conexão em ${fullUrl}:`, err);
+    if (err instanceof ApiError) throw err;
+
+    if (controller.signal.aborted) {
+      throw new ApiError(
+        `O servidor demorou mais de ${Math.round(timeoutMs / 1000)} segundos para responder. Verifique sua conexão e tente novamente.`,
+        408
+      );
+    }
+
+    console.error(`[CifraMobile API Error] Falha de conexão em ${cleanPath}:`, err);
     throw new ApiError(
       'Não foi possível conectar ao servidor. Verifique sua conexão e se o backend está ativo.',
       0
     );
+  } finally {
+    clearTimeout(timeout);
   }
-
-  if (requiresAuth && response.status === 401) {
-    await storage.clear();
-    throw new ApiError('Sessão expirada. Faça login novamente.', 401);
-  }
-
-  const data = await response.json().catch(() => null);
-
-  if (!response.ok) {
-    const message = data?.message || data?.error || `Erro HTTP ${response.status}`;
-    throw new ApiError(message, response.status);
-  }
-
-  return data as T;
 }
 
 export const api = {
@@ -100,7 +118,8 @@ export const api = {
         method: 'POST',
         body: JSON.stringify({ email: email.trim().toLowerCase(), password: senha }),
       },
-      false
+      false,
+      AUTH_REQUEST_TIMEOUT_MS
     );
     if (res.token) {
       await storage.setToken(res.token);
@@ -116,7 +135,8 @@ export const api = {
         method: 'POST',
         body: JSON.stringify({ idToken }),
       },
-      false
+      false,
+      AUTH_REQUEST_TIMEOUT_MS
     );
     if (res.token) {
       await storage.setToken(res.token);
@@ -242,14 +262,14 @@ export const api = {
     return request<{ total: number; imported: number; duplicates: number; pendingReview: number }>('/bank-statements/import', {
       method: 'POST',
       body: JSON.stringify({ fileName, content }),
-    });
+    }, true, FILE_IMPORT_TIMEOUT_MS);
   },
 
   async importBankStatementPdf(fileName: string, contentBase64: string): Promise<{ total: number; imported: number; duplicates: number; pendingReview: number }> {
     return request<{ total: number; imported: number; duplicates: number; pendingReview: number }>('/bank-statements/import', {
       method: 'POST',
       body: JSON.stringify({ fileName, contentBase64 }),
-    });
+    }, true, FILE_IMPORT_TIMEOUT_MS);
   },
 
   // --- WIDGET / FAVORITOS DE LANÇAMENTO ---
