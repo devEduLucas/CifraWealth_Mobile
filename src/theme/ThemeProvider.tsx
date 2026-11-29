@@ -94,7 +94,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
           <Animated.View
             pointerEvents="none"
             style={[
-              StyleSheet.absoluteFillObject,
+              StyleSheet.absoluteFill,
               styles.transitionCover,
               { backgroundColor: transitionColor, opacity: transitionOpacity },
             ]}
