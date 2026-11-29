@@ -25,7 +25,7 @@ export function TabNavigator({ navigationRef }: { navigationRef: any }) {
   return (
     <View style={{ flex: 1 }}>
     <Tab.Navigator
-      tabBar={(props) => <FloatingTabBar {...props} onHelpPress={() => setHelpVisible(true)} />}
+      tabBar={(props) => <FloatingTabBar {...props} />}
       screenOptions={{ headerShown: false }}
     >
       <Tab.Screen
