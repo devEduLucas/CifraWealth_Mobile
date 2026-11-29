@@ -21,6 +21,7 @@ import {
 
 const DEFAULT_REQUEST_TIMEOUT_MS = 30_000;
 const AUTH_REQUEST_TIMEOUT_MS = 60_000;
+const SESSION_REVOKE_TIMEOUT_MS = 5_000;
 const FILE_IMPORT_TIMEOUT_MS = 120_000;
 
 export class ApiError extends Error {
@@ -235,7 +236,7 @@ export const api = {
     const url = `${API_BASE_URL.replace(/\/+$/, '')}/auth/logout`;
     assertSecureApiUrl(url);
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), AUTH_REQUEST_TIMEOUT_MS);
+    const timeout = setTimeout(() => controller.abort(), SESSION_REVOKE_TIMEOUT_MS);
     let response: Response;
     try {
       response = await fetch(url, {
