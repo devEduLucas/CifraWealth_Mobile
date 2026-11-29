@@ -29,6 +29,7 @@ import {
   Sun,
   Moon,
   Camera,
+  X,
 } from 'lucide-react-native';
 import { spacing, radii, useColors, useTheme, ThemeColors } from '../../theme';
 import { Card } from '../../components/common/Card';
@@ -184,6 +185,12 @@ export function ProfileScreen() {
     } finally {
       setPhotoBusy(false);
     }
+  }
+
+  function removeProfilePhoto() {
+    setPhotoDraft(null);
+    setPhotoChanged(true);
+    setPhotoError(null);
   }
 
   async function saveEditor() {
@@ -522,6 +529,18 @@ export function ProfileScreen() {
                       )}
                       <Text style={styles.photoActionText}>Escolher foto</Text>
                     </TouchableOpacity>
+                    {photoDraft ? (
+                      <TouchableOpacity
+                        style={styles.photoAction}
+                        onPress={removeProfilePhoto}
+                        disabled={photoBusy || photoSaving}
+                        accessibilityRole="button"
+                        accessibilityLabel="Remover foto do perfil"
+                      >
+                        <X size={15} color={colors.negative} />
+                        <Text style={[styles.photoActionText, { color: colors.negative }]}>Remover</Text>
+                      </TouchableOpacity>
+                    ) : null}
                   </View>
                 </View>
               </View>
