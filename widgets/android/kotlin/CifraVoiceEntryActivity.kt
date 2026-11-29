@@ -13,7 +13,12 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.view.Gravity
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import android.widget.Button
+import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -48,9 +53,10 @@ class CifraVoiceEntryActivity : Activity() {
   private var availableCategories: List<VoiceCategory> = emptyList()
   private var idempotencyKey: String? = null
   private var submitting = false
+  private var lastRecognizedTranscript: String? = null
 
   private lateinit var statusView: TextView
-  private lateinit var micIndicatorView: TextView
+  private lateinit var micIndicatorView: ImageView
   private lateinit var transcriptView: TextView
   private lateinit var actionButton: Button
   private lateinit var secondaryButton: Button
@@ -76,7 +82,7 @@ class CifraVoiceEntryActivity : Activity() {
     val root = LinearLayout(this).apply {
       orientation = LinearLayout.VERTICAL
       setPadding(dp(22), dp(28), dp(22), dp(24))
-      setBackgroundColor(Color.rgb(7, 13, 25))
+      setBackgroundColor(Color.rgb(10, 15, 29))
       gravity = Gravity.TOP
     }
 
@@ -84,69 +90,90 @@ class CifraVoiceEntryActivity : Activity() {
       orientation = LinearLayout.HORIZONTAL
       gravity = Gravity.CENTER_VERTICAL
     }
-    val logo = TextView(this).apply {
-      text = "CW"
-      textSize = 15f
-      typeface = android.graphics.Typeface.DEFAULT_BOLD
-      gravity = Gravity.CENTER
-      setTextColor(Color.rgb(7, 31, 27))
-      background = rounded(Color.rgb(52, 211, 153), Color.rgb(52, 211, 153), dp(18))
+    val logoFrame = FrameLayout(this).apply {
+      background = rounded(Color.rgb(14, 26, 47), Color.rgb(48, 91, 143), dp(15))
+      setPadding(dp(8), dp(8), dp(8), dp(8))
     }
-    topBar.addView(logo, LinearLayout.LayoutParams(dp(42), dp(42)))
+    logoFrame.addView(ImageView(this).apply {
+      setImageResource(R.drawable.cifra_brand_mark)
+      scaleType = ImageView.ScaleType.FIT_CENTER
+      contentDescription = "Símbolo CifraWealth"
+    }, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
+    topBar.addView(logoFrame, LinearLayout.LayoutParams(dp(46), dp(46)))
 
     val brandStack = LinearLayout(this).apply {
       orientation = LinearLayout.VERTICAL
-      setPadding(dp(11), 0, 0, 0)
+      setPadding(dp(12), 0, dp(8), 0)
     }
+    val wordmark = SpannableStringBuilder("CIFRA ").append("Wealth")
+    wordmark.setSpan(
+      ForegroundColorSpan(Color.rgb(248, 250, 252)),
+      0,
+      6,
+      Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+    )
+    wordmark.setSpan(
+      ForegroundColorSpan(Color.rgb(96, 165, 250)),
+      6,
+      wordmark.length,
+      Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+    )
     brandStack.addView(TextView(this).apply {
-      text = "CifraWealth"
-      textSize = 16f
-      typeface = android.graphics.Typeface.DEFAULT_BOLD
+      text = wordmark
+      textSize = 21f
+      letterSpacing = -0.02f
+      typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
       setTextColor(Color.rgb(248, 250, 252))
+      includeFontPadding = false
     })
     brandStack.addView(TextView(this).apply {
       text = "ASSISTENTE FINANCEIRO"
-      textSize = 9f
-      letterSpacing = 1.1f
-      typeface = android.graphics.Typeface.DEFAULT_BOLD
-      setTextColor(Color.rgb(110, 231, 183))
-      setPadding(0, dp(2), 0, 0)
+      textSize = 10.5f
+      letterSpacing = 0.16f
+      typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+      setTextColor(Color.rgb(64, 226, 206))
+      setPadding(0, dp(5), 0, 0)
+      includeFontPadding = false
     })
     topBar.addView(brandStack, LinearLayout.LayoutParams(0, -2, 1f))
+
     val privateBadge = TextView(this).apply {
-      text = "●  PRIVADO"
-      textSize = 9f
-      letterSpacing = 0.5f
-      typeface = android.graphics.Typeface.DEFAULT_BOLD
+      text = "PRIVADO"
+      textSize = 11f
+      letterSpacing = 0.12f
+      typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
       gravity = Gravity.CENTER
-      setTextColor(Color.rgb(167, 243, 208))
-      setPadding(dp(10), dp(7), dp(10), dp(7))
-      background = rounded(Color.rgb(17, 53, 47), Color.rgb(35, 103, 85), dp(20))
+      setTextColor(Color.rgb(79, 232, 214))
+      setPadding(dp(13), dp(8), dp(13), dp(8))
+      background = rounded(Color.rgb(13, 28, 44), Color.rgb(37, 132, 132), dp(24))
+      includeFontPadding = false
     }
     topBar.addView(privateBadge)
     root.addView(topBar)
 
     root.addView(TextView(this).apply {
-      text = "Vamos registrar\numa movimentação?"
-      textSize = 29f
-      letterSpacing = -0.4f
-      typeface = android.graphics.Typeface.DEFAULT_BOLD
-      setTextColor(Color.rgb(248, 250, 252))
-      setPadding(0, dp(30), 0, dp(8))
+      text = "Vamos registrar uma\nmovimentação?"
+      textSize = 33f
+      letterSpacing = -0.035f
+      typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+      setTextColor(Color.rgb(241, 245, 249))
+      setLineSpacing(dp(1).toFloat(), 1f)
+      setPadding(0, dp(34), 0, dp(8))
+      includeFontPadding = false
     })
 
     root.addView(TextView(this).apply {
       text = "Fale naturalmente. Eu identifico o valor e sugiro a categoria para você."
-      textSize = 14f
-      setTextColor(Color.rgb(156, 163, 175))
-      setLineSpacing(dp(3).toFloat(), 1f)
+      textSize = 16f
+      setTextColor(Color.rgb(164, 177, 198))
+      setLineSpacing(dp(5).toFloat(), 1f)
       setPadding(0, 0, 0, dp(22))
     })
 
     val captureCard = LinearLayout(this).apply {
       orientation = LinearLayout.VERTICAL
-      setPadding(dp(18), dp(18), dp(18), dp(18))
-      background = rounded(Color.rgb(17, 28, 45), Color.rgb(44, 61, 82), dp(22))
+      setPadding(dp(20), dp(20), dp(20), dp(20))
+      background = rounded(Color.rgb(20, 32, 54), Color.rgb(48, 64, 89), dp(24))
     }
 
     val captureHeader = LinearLayout(this).apply {
@@ -155,62 +182,75 @@ class CifraVoiceEntryActivity : Activity() {
     }
     val listeningPill = TextView(this).apply {
       text = "CAPTURA DE VOZ"
-      textSize = 10f
-      letterSpacing = 0.8f
-      typeface = android.graphics.Typeface.DEFAULT_BOLD
-      setTextColor(Color.rgb(110, 231, 183))
+      textSize = 12f
+      letterSpacing = 0.14f
+      typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+      setTextColor(Color.rgb(66, 229, 207))
+      includeFontPadding = false
     }
     captureHeader.addView(listeningPill, LinearLayout.LayoutParams(0, -2, 1f))
     captureHeader.addView(TextView(this).apply {
       text = "pt-BR"
-      textSize = 11f
-      setTextColor(Color.rgb(148, 163, 184))
-      background = rounded(Color.rgb(30, 43, 62), Color.rgb(53, 70, 92), dp(12))
-      setPadding(dp(9), dp(5), dp(9), dp(5))
+      textSize = 12f
+      typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+      setTextColor(Color.rgb(171, 185, 207))
+      background = rounded(Color.rgb(21, 34, 55), Color.rgb(61, 78, 104), dp(18))
+      setPadding(dp(11), dp(7), dp(11), dp(7))
+      includeFontPadding = false
     })
     captureCard.addView(captureHeader)
 
     val micRow = LinearLayout(this).apply {
       orientation = LinearLayout.HORIZONTAL
       gravity = Gravity.CENTER_VERTICAL
-      setPadding(0, dp(18), 0, dp(16))
+      setPadding(0, dp(17), 0, dp(16))
     }
-    micIndicatorView = TextView(this).apply {
-      text = "🎙"
-      textSize = 30f
-      gravity = Gravity.CENTER
-      setTextColor(Color.rgb(5, 28, 25))
-      background = rounded(Color.rgb(52, 211, 153), Color.rgb(52, 211, 153), dp(42))
+    val micHalo = FrameLayout(this).apply {
+      background = oval(Color.rgb(24, 49, 68))
     }
-    micRow.addView(micIndicatorView, LinearLayout.LayoutParams(dp(76), dp(76)))
+    val micCore = FrameLayout(this).apply {
+      background = oval(Color.rgb(26, 42, 64), Color.rgb(35, 211, 193), dp(2))
+    }
+    micIndicatorView = ImageView(this).apply {
+      setImageResource(R.drawable.cifra_brand_mic)
+      scaleType = ImageView.ScaleType.FIT_CENTER
+      setColorFilter(Color.rgb(36, 218, 199))
+      contentDescription = "Microfone"
+    }
+    micCore.addView(micIndicatorView, FrameLayout.LayoutParams(dp(35), dp(35), Gravity.CENTER))
+    micHalo.addView(micCore, FrameLayout.LayoutParams(dp(76), dp(76), Gravity.CENTER))
+    micRow.addView(micHalo, LinearLayout.LayoutParams(dp(112), dp(112)))
+
     val micCopy = LinearLayout(this).apply {
       orientation = LinearLayout.VERTICAL
-      setPadding(dp(15), 0, 0, 0)
+      setPadding(dp(16), 0, 0, 0)
     }
     statusView = TextView(this).apply {
-      text = "Preparando o microfone…"
-      textSize = 16f
-      typeface = android.graphics.Typeface.DEFAULT_BOLD
+      text = "Ouvindo..."
+      textSize = 19f
+      typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
       setTextColor(Color.rgb(248, 250, 252))
+      includeFontPadding = false
     }
     micCopy.addView(statusView)
     micCopy.addView(TextView(this).apply {
       text = "Uma frase por vez, sem complicação."
-      textSize = 11f
-      setTextColor(Color.rgb(148, 163, 184))
-      setPadding(0, dp(5), 0, 0)
+      textSize = 14f
+      setTextColor(Color.rgb(166, 180, 201))
+      setLineSpacing(dp(3).toFloat(), 1f)
+      setPadding(0, dp(7), 0, 0)
     })
     micRow.addView(micCopy, LinearLayout.LayoutParams(0, -2, 1f))
     captureCard.addView(micRow)
 
     transcriptView = TextView(this).apply {
       text = "Sua frase reconhecida aparecerá aqui."
-      textSize = 15f
-      setTextColor(Color.rgb(226, 232, 240))
+      textSize = 16f
+      setTextColor(Color.rgb(233, 239, 248))
       setLineSpacing(dp(3).toFloat(), 1f)
-      setPadding(dp(14), dp(14), dp(14), dp(14))
-      background = rounded(Color.rgb(10, 19, 33), Color.rgb(37, 53, 72), dp(15))
-      minHeight = dp(62)
+      setPadding(dp(17), dp(17), dp(17), dp(17))
+      background = rounded(Color.rgb(10, 19, 36), Color.rgb(45, 61, 84), dp(17))
+      minHeight = dp(58)
       gravity = Gravity.CENTER_VERTICAL
     }
     captureCard.addView(transcriptView)
@@ -218,41 +258,43 @@ class CifraVoiceEntryActivity : Activity() {
 
     val exampleCard = LinearLayout(this).apply {
       orientation = LinearLayout.VERTICAL
-      setPadding(dp(16), dp(13), dp(16), dp(13))
-      background = rounded(Color.rgb(14, 32, 35), Color.rgb(31, 77, 70), dp(16))
+      setPadding(dp(17), dp(17), dp(17), dp(17))
+      background = rounded(Color.rgb(12, 29, 40), Color.rgb(20, 101, 95), dp(21))
     }
     exampleCard.addView(TextView(this).apply {
       text = "EXPERIMENTE"
-      textSize = 9f
-      letterSpacing = 1f
-      typeface = android.graphics.Typeface.DEFAULT_BOLD
-      setTextColor(Color.rgb(110, 231, 183))
+      textSize = 12f
+      letterSpacing = 0.15f
+      typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+      setTextColor(Color.rgb(67, 225, 207))
+      includeFontPadding = false
     })
     exampleCard.addView(TextView(this).apply {
       text = "“Gastei 45 reais no supermercado ontem.”"
-      textSize = 13f
-      setTextColor(Color.rgb(209, 250, 229))
-      setPadding(0, dp(5), 0, 0)
+      textSize = 16f
+      setTextColor(Color.rgb(224, 232, 242))
+      setPadding(0, dp(9), 0, 0)
     })
-    root.addView(exampleCard, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
+    root.addView(exampleCard, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(20) })
 
-    actionButton = makeButton("Começar a falar", Color.rgb(52, 211, 153), Color.rgb(5, 28, 25))
-    actionButton.textSize = 16f
-    actionButton.setOnClickListener { startListening() }
+    actionButton = makeGradientButton("Concluir")
+    actionButton.setOnClickListener {
+      val recognized = lastRecognizedTranscript
+      if (recognized.isNullOrBlank()) startListening() else interpretTranscript(recognized)
+    }
     root.addView(actionButton, LinearLayout.LayoutParams(-1, dp(56)).apply { topMargin = dp(20) })
 
-    secondaryButton = makeButton("Cancelar", Color.rgb(20, 32, 49), Color.rgb(203, 213, 225))
-    secondaryButton.textSize = 14f
+    secondaryButton = makeOutlinedButton("Cancelar")
     secondaryButton.setOnClickListener { finish() }
-    root.addView(secondaryButton, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(9) })
+    root.addView(secondaryButton, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(12) })
 
     root.addView(TextView(this).apply {
       text = "O CifraWealth não recebe nem armazena o áudio. O serviço de voz do Android pode usar rede se o modo offline não estiver disponível."
-      textSize = 11f
-      setTextColor(Color.rgb(107, 125, 145))
+      textSize = 12f
+      setTextColor(Color.rgb(158, 174, 197))
       gravity = Gravity.CENTER
-      setLineSpacing(dp(2).toFloat(), 1f)
-      setPadding(dp(8), dp(18), dp(8), 0)
+      setLineSpacing(dp(3).toFloat(), 1f)
+      setPadding(dp(5), dp(21), dp(5), 0)
     })
 
     setContentView(ScrollView(this).apply {
@@ -262,21 +304,45 @@ class CifraVoiceEntryActivity : Activity() {
     })
   }
 
-  private fun makeButton(label: String, backgroundColor: Int, textColor: Int): Button =
+  private fun makeGradientButton(label: String): Button =
     Button(this).apply {
       text = label
       setAllCaps(false)
-      textSize = 15f
-      typeface = android.graphics.Typeface.DEFAULT_BOLD
-      setTextColor(textColor)
-      background = rounded(backgroundColor, backgroundColor, dp(28))
+      textSize = 17f
+      typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+      setTextColor(Color.rgb(5, 23, 42))
+      background = GradientDrawable(
+        GradientDrawable.Orientation.LEFT_RIGHT,
+        intArrayOf(Color.rgb(96, 165, 250), Color.rgb(45, 212, 191))
+      ).apply { cornerRadius = dp(28).toFloat() }
       setPadding(dp(12), 0, dp(12), 0)
+      stateListAnimator = null
+      elevation = 0f
+    }
+
+  private fun makeOutlinedButton(label: String): Button =
+    Button(this).apply {
+      text = label
+      setAllCaps(false)
+      textSize = 16f
+      typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+      setTextColor(Color.rgb(226, 232, 242))
+      background = rounded(Color.TRANSPARENT, Color.rgb(52, 65, 85), dp(28))
+      setPadding(dp(12), 0, dp(12), 0)
+      stateListAnimator = null
+      elevation = 0f
     }
 
   private fun rounded(fill: Int, stroke: Int, radius: Int) = GradientDrawable().apply {
     setColor(fill)
     cornerRadius = radius.toFloat()
     setStroke(dp(1), stroke)
+  }
+
+  private fun oval(fill: Int, stroke: Int = fill, strokeWidth: Int = 0) = GradientDrawable().apply {
+    shape = GradientDrawable.OVAL
+    setColor(fill)
+    if (strokeWidth > 0) setStroke(strokeWidth, stroke)
   }
 
   private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
@@ -335,8 +401,7 @@ class CifraVoiceEntryActivity : Activity() {
       speechRecognizer?.setRecognitionListener(recognitionListener)
       statusView.text = "Estou ouvindo…"
       transcriptView.text = "Pode falar agora. Ex.: “Recebi 120 reais de salário”."
-      micIndicatorView.text = "●"
-      micIndicatorView.background = rounded(Color.rgb(16, 185, 129), Color.rgb(110, 231, 183), dp(42))
+      micIndicatorView.setColorFilter(Color.rgb(35, 211, 193))
       actionButton.text = "Ouvindo…"
       actionButton.isEnabled = false
 
@@ -363,11 +428,11 @@ class CifraVoiceEntryActivity : Activity() {
   private val recognitionListener = object : RecognitionListener {
     override fun onReadyForSpeech(params: Bundle?) {
       statusView.text = "Pode falar agora."
-      micIndicatorView.text = "🎙"
+      micIndicatorView.setColorFilter(Color.rgb(35, 211, 193))
     }
     override fun onBeginningOfSpeech() {
       statusView.text = "Reconhecendo sua voz…"
-      micIndicatorView.text = "●"
+      micIndicatorView.setColorFilter(Color.rgb(45, 212, 191))
     }
     override fun onRmsChanged(rmsdB: Float) = Unit
     override fun onBufferReceived(buffer: ByteArray?) = Unit
@@ -410,13 +475,24 @@ class CifraVoiceEntryActivity : Activity() {
     if (parsed.first == null) {
       statusView.text = parsed.second ?: "Não consegui interpretar a movimentação."
       actionButton.text = "Tentar novamente"
+      actionButton.isEnabled = true
       actionButton.setOnClickListener { startListening() }
       speak(statusView.text.toString())
       return
     }
 
     draft = parsed.first
+    lastRecognizedTranscript = transcript
     val currentDraft = draft ?: return
+    loadCategoriesForDraft(currentDraft, transcript)
+  }
+
+  /**
+   * Keeps the interpreted draft and transcript available when the server is
+   * temporarily behind the client. Retrying categories must not force a new
+   * recording or discard the user's already understood request.
+   */
+  private fun loadCategoriesForDraft(currentDraft: VoiceDraft, transcript: String) {
     statusView.text = "Buscando as categorias da sua conta…"
     actionButton.isEnabled = false
     actionButton.text = "Carregando…"
@@ -425,21 +501,35 @@ class CifraVoiceEntryActivity : Activity() {
       try {
         val categories = fetchCategories(currentDraft.tipo)
         runOnUiThread {
+          if (isFinishing || isDestroyed) return@runOnUiThread
           availableCategories = categories
           actionButton.isEnabled = true
-          actionButton.text = "Tentar novamente"
+          actionButton.text = "Concluir"
           showCategoryExperience(categories, currentDraft, transcript)
         }
       } catch (error: Exception) {
-        val sessionExpired = error is ApiRequestException && (error.status == 401 || error.status == 403)
+        val sessionExpired = isWidgetSessionRejected(error)
+        if (sessionExpired) invalidateWidgetSession()
+
         runOnUiThread {
+          if (isFinishing || isDestroyed) return@runOnUiThread
           actionButton.isEnabled = true
-          actionButton.text = if (sessionExpired) "Reconectar widget" else "Tentar novamente"
-          actionButton.setOnClickListener {
-            if (sessionExpired) openWidgetSettings() else startListening()
+          if (sessionExpired) {
+            statusView.text = "A conexão segura do widget expirou. Reconecte para continuar."
+            actionButton.text = "Reconectar widget"
+            actionButton.setOnClickListener { openWidgetSettings() }
+            speak("A sessão do widget expirou. Reconecte para continuar.")
+          } else if (isLegacyAuthenticationResponse(error)) {
+            statusView.text = "Sua fala foi entendida, mas o servidor ainda não reconhece o lançamento por voz. Tente novamente após a atualização da API."
+            actionButton.text = "Tentar novamente"
+            actionButton.setOnClickListener { loadCategoriesForDraft(currentDraft, transcript) }
+            speak("Entendi sua movimentação. O servidor precisa ser atualizado para concluir o lançamento.")
+          } else {
+            statusView.text = error.message ?: "Não foi possível carregar suas categorias."
+            actionButton.text = "Tentar novamente"
+            actionButton.setOnClickListener { loadCategoriesForDraft(currentDraft, transcript) }
+            speak(statusView.text.toString())
           }
-          statusView.text = error.message ?: "Não foi possível carregar suas categorias."
-          speak(if (sessionExpired) "Abra o CifraWealth para reconectar o widget." else statusView.text.toString())
         }
       }
     }
@@ -675,15 +765,15 @@ class CifraVoiceEntryActivity : Activity() {
           confirmDraft()
         }
       } catch (error: Exception) {
-        val sessionExpired = error is ApiRequestException && (error.status == 401 || error.status == 403)
-        if (sessionExpired) {
-          val token = QuickWidgetSecureStore.readSessionToken(this)
-          if (!token.isNullOrBlank()) QuickWidgetSecureStore.clearSessionTokenIfMatches(this, token)
-          CifraQuickWidgetProvider.updateAll(this)
-        }
+        val sessionExpired = isWidgetSessionRejected(error)
+        if (sessionExpired) invalidateWidgetSession()
         runOnUiThread {
           actionButton.isEnabled = true
-          statusView.text = error.message ?: "Não foi possível criar a categoria."
+          statusView.text = when {
+            sessionExpired -> "A conexão segura do widget expirou. Reconecte para criar a categoria."
+            isLegacyAuthenticationResponse(error) -> "O servidor ainda não reconhece as rotas de voz. Sua categoria não foi criada; tente novamente após a atualização da API."
+            else -> error.message ?: "Não foi possível criar a categoria."
+          }
           actionButton.text = if (sessionExpired) "Reconectar widget" else "Tentar novamente"
           actionButton.setOnClickListener {
             if (sessionExpired) openWidgetSettings() else openCreateCategoryDialog(name)
@@ -769,21 +859,21 @@ class CifraVoiceEntryActivity : Activity() {
           Toast.makeText(this, "Transação registrada no CifraWealth.", Toast.LENGTH_SHORT).show()
         }
       } catch (error: Exception) {
-        val sessionExpired = error is ApiRequestException && (error.status == 401 || error.status == 403)
-        if (sessionExpired) {
-          val token = QuickWidgetSecureStore.readSessionToken(this)
-          if (!token.isNullOrBlank()) QuickWidgetSecureStore.clearSessionTokenIfMatches(this, token)
-          CifraQuickWidgetProvider.updateAll(this)
-        }
+        val sessionExpired = isWidgetSessionRejected(error)
+        if (sessionExpired) invalidateWidgetSession()
         runOnUiThread {
           submitting = false
-          statusView.text = error.message ?: "Falha ao salvar. Tente novamente."
+          statusView.text = when {
+            sessionExpired -> "A conexão segura do widget expirou. Reconecte para salvar."
+            isLegacyAuthenticationResponse(error) -> "O servidor ainda não reconhece as rotas de voz. Seu rascunho foi preservado; tente novamente após a atualização da API."
+            else -> error.message ?: "Falha ao salvar. Tente novamente."
+          }
           actionButton.text = if (sessionExpired) "Reconectar widget" else "Tentar salvar novamente"
           actionButton.isEnabled = true
           actionButton.setOnClickListener {
             if (sessionExpired) openWidgetSettings() else submitTransaction()
           }
-          speak(if (sessionExpired) "Abra o CifraWealth para reconectar o widget." else "Não consegui salvar. Você pode tentar novamente.")
+          speak(statusView.text.toString())
         }
       }
     }
@@ -801,10 +891,8 @@ class CifraVoiceEntryActivity : Activity() {
     )
     if (result.first !in 200..299) {
       val message = try { JSONObject(result.second).optString("message") } catch (_: Exception) { "" }
-      if (result.first == 401 || result.first == 403) {
-        QuickWidgetSecureStore.clearSessionTokenIfMatches(this, token)
-        CifraQuickWidgetProvider.updateAll(this)
-      }
+      // An old backend may send this request through the normal JWT middleware.
+      // Preserve the widget credential unless widgetAuth explicitly rejects it.
       throw ApiRequestException(result.first, message.ifBlank { "Não foi possível consultar as categorias." })
     }
     val json = JSONArray(result.second)
@@ -814,6 +902,25 @@ class CifraVoiceEntryActivity : Activity() {
       val name = item.optString("nome").trim()
       if (id <= 0 || name.isBlank()) null else VoiceCategory(id, name)
     }
+  }
+
+  private fun isWidgetSessionRejected(error: Exception): Boolean {
+    if (error !is ApiRequestException || error.status != 401) return false
+    val message = error.message.orEmpty()
+    return message.contains("Acesso do widget expirado", ignoreCase = true) ||
+      message.contains("Credencial do widget inválida ou expirada", ignoreCase = true)
+  }
+
+  private fun isLegacyAuthenticationResponse(error: Exception): Boolean {
+    return error is ApiRequestException &&
+      error.status == 401 &&
+      error.message.orEmpty().contains("Token de acesso inválido ou expirado", ignoreCase = true)
+  }
+
+  private fun invalidateWidgetSession() {
+    val token = QuickWidgetSecureStore.readSessionToken(this)
+    if (!token.isNullOrBlank()) QuickWidgetSecureStore.clearSessionTokenIfMatches(this, token)
+    CifraQuickWidgetProvider.updateAll(this)
   }
 
   private fun normalizedApiBase(): String {
@@ -857,8 +964,8 @@ class CifraVoiceEntryActivity : Activity() {
   }
 
   private fun showReconnectState() {
-    statusView.text = "O widget precisa estar conectado à sua conta."
-    transcriptView.text = "Abra o CifraWealth, entre na sua conta e configure os favoritos do widget."
+    statusView.text = "Widget desconectado"
+    transcriptView.text = "Abra o CifraWealth e entre na sua conta para conectar o widget."
     actionButton.text = "Abrir CifraWealth"
     actionButton.setOnClickListener { openWidgetSettings() }
     secondaryButton.text = "Fechar"
