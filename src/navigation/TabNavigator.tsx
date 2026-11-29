@@ -25,19 +25,25 @@ export function TabNavigator({ navigationRef }: { navigationRef: any }) {
   return (
     <View style={{ flex: 1 }}>
     <Tab.Navigator
-      tabBar={(props) => <FloatingTabBar {...props} onHelpPress={() => setHelpVisible(true)} />}
+      tabBar={(props) => <FloatingTabBar {...props} />}
       screenOptions={{ headerShown: false }}
     >
       <Tab.Screen
         name="Dashboard"
-        component={DashboardScreen}
         options={{
           tabBarLabel: 'Início',
           tabBarIcon: ({ color, size }) => (
             <LayoutDashboard color={color} size={size} />
           ),
         }}
-      />
+      >
+        {({ navigation }) => (
+          <DashboardScreen
+            navigation={navigation}
+            onHelpPress={() => setHelpVisible(true)}
+          />
+        )}
+      </Tab.Screen>
       <Tab.Screen
         name="Transactions"
         component={TransactionsScreen}

@@ -1,4 +1,14 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState, ReactNode } from 'react';
+import React, {
+  createContext,
+  ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { Animated, StyleSheet, View } from 'react-native';
 import { darkColors, lightColors, ThemeColors } from './colors';
 import { makeTypography } from './typography';
 import { storage } from '../services/storage';
@@ -22,32 +32,86 @@ const ThemeContext = createContext<ThemeContextData>({
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [name, setName] = useState<ThemeName>('light');
+  const [transitionColor, setTransitionColor] = useState<string | null>(null);
+  const transitionOpacity = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
+    let active = true;
     storage.getTheme().then((saved) => {
-      if (saved) setName(saved);
+      // A leitura inicial restaura a preferência sem animar a abertura do app.
+      if (active && saved) setName(saved);
     });
+    return () => {
+      active = false;
+    };
   }, []);
+
+  const transitionToTheme = useCallback((next: ThemeName) => {
+    if (next === name) return;
+
+    // Uma camada com a cor anterior se dissolve sobre o novo tema. A animação
+    // usa a thread nativa para continuar fluida mesmo durante o rerender da tela.
+    transitionOpacity.stopAnimation();
+    transitionOpacity.setValue(0.72);
+    setTransitionColor(name === 'light' ? lightColors.background : darkColors.background);
+    setName(next);
+    void storage.setTheme(next);
+  }, [name, transitionOpacity]);
+
+  useEffect(() => {
+    if (!transitionColor) return;
+
+    const animation = Animated.timing(transitionOpacity, {
+      toValue: 0,
+      duration: 240,
+      useNativeDriver: true,
+    });
+    animation.start(({ finished }) => {
+      if (finished) setTransitionColor(null);
+    });
+
+    return () => animation.stop();
+  }, [transitionColor, transitionOpacity]);
 
   const setTheme = useCallback((next: ThemeName) => {
-    setName(next);
-    storage.setTheme(next);
-  }, []);
+    transitionToTheme(next);
+  }, [transitionToTheme]);
 
   const toggleTheme = useCallback(() => {
-    setName((current) => {
-      const next = current === 'light' ? 'dark' : 'light';
-      storage.setTheme(next);
-      return next;
-    });
-  }, []);
+    transitionToTheme(name === 'light' ? 'dark' : 'light');
+  }, [name, transitionToTheme]);
 
   const value = useMemo(
     () => ({ name, colors: name === 'light' ? lightColors : darkColors, setTheme, toggleTheme }),
     [name, setTheme, toggleTheme]
   );
-  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+
+  return (
+    <ThemeContext.Provider value={value}>
+      <View style={styles.root}>
+        {children}
+        {transitionColor ? (
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              StyleSheet.absoluteFill,
+              styles.transitionCover,
+              { backgroundColor: transitionColor, opacity: transitionOpacity },
+            ]}
+          />
+        ) : null}
+      </View>
+    </ThemeContext.Provider>
+  );
 }
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  transitionCover: {
+    zIndex: 10000,
+    elevation: 10000,
+  },
+});
 
 export function useTheme() {
   return useContext(ThemeContext);
