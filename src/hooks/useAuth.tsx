@@ -1,4 +1,4 @@
-import { useState, useEffect, createContext, useContext, ReactNode } from 'react';
+import { useState, useEffect, useCallback, createContext, useContext, ReactNode } from 'react';
 import { Platform } from 'react-native';
 import { storage } from '../services/storage';
 import { api } from '../services/api';
@@ -19,6 +19,7 @@ interface AuthContextData {
   loginWithGoogle: (idToken: string) => Promise<void>;
   logout: () => Promise<void>;
   deleteAccount: (credentials: DeleteAccountCredentials) => Promise<void>;
+  updateUser: (updatedUser: User) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextData>({} as AuthContextData);
@@ -135,6 +136,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   }
 
+  const updateUser = useCallback(async (updatedUser: User) => {
+    await storage.setUser(updatedUser);
+    setUser(updatedUser);
+  }, []);
+
   async function logout() {
     await revokeWidgetAccess();
     await storage.clear();
@@ -169,6 +175,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         loginWithGoogle,
         logout,
         deleteAccount,
+        updateUser,
       }}
     >
       {children}
