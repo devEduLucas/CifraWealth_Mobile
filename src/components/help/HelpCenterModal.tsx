@@ -109,6 +109,7 @@ const TOPICS = [
   {
     id: 'gemini',
     title: 'Gemini e apps conectados',
+    route: undefined,
     Icon: Sparkles,
     summary: 'Use o CifraWealth com o Gemini, mantendo o controle dos seus dados.',
     steps: [
