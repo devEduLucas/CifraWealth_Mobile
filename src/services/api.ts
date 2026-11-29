@@ -48,14 +48,20 @@ async function request<T>(
   const cleanPath = path.startsWith('/') ? path : `/${path}`;
   const fullUrl = `${baseUrl}${cleanPath}`;
 
+  // Never send credentials or financial data over cleartext outside development.
+  const isDevelopment = typeof __DEV__ !== 'undefined' && __DEV__;
+  const isSecureUrl = /^https:\/\//i.test(fullUrl);
+  if (!isDevelopment && !isSecureUrl) {
+    throw new ApiError('A conexão segura com o servidor não está configurada.', 0);
+  }
+
   let response: Response;
   try {
     response = await fetch(fullUrl, {
       ...options,
       headers,
     });
-  } catch (err) {
-    console.error(`[CifraMobile API Error] Falha de conexão em ${fullUrl}:`, err);
+  } catch {
     throw new ApiError(
       'Não foi possível conectar ao servidor. Verifique sua conexão e se o backend está ativo.',
       0
