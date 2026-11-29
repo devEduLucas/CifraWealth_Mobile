@@ -10,6 +10,13 @@ module.exports = ({ config }) => ({
     'expo-secure-store',
     'expo-status-bar',
     'expo-web-browser',
+    [
+      'expo-image-picker',
+      {
+        photosPermission: 'Permita que a CifraWealth acesse as fotos que você escolher para usar como imagem de perfil.',
+        cameraPermission: false,
+      },
+    ],
     ['expo-splash-screen', { backgroundColor: MID, image: './assets/splash-icon.png', imageWidth: 200 }],
   ],
   android: {
