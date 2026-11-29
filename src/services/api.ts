@@ -31,13 +31,13 @@ export class ApiError extends Error {
     this.name = 'ApiError';
     this.status = status;
   }
+}
 
 function assertSecureApiUrl(url: string): void {
   const isDevelopment = typeof __DEV__ !== 'undefined' && __DEV__;
   if (!isDevelopment && !/^https:\/\//i.test(url)) {
     throw new ApiError('A conexão segura com o servidor não está configurada.', 0);
   }
-}
 }
 
 let refreshInFlight: Promise<string | null> | null = null;
