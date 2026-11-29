@@ -1,6 +1,6 @@
 # Homologação Android MCP, voz e widget
 
-Este guia trata especificamente do **Android MCP (Jetpack AppFunctions)**. O CifraWealth também possui um **MCP Server** no backend para o Connected App multiplataforma do Gemini; são dois cadastros diferentes e devem ser homologados separadamente.
+Este guia trata especificamente do **Android MCP (Jetpack AppFunctions)**. O projeto também prepara um **MCP Server** no backend para o Connected App multiplataforma do Gemini; a expansão do servidor depende da incorporação e implantação da PR do backend. São duas conexões diferentes e devem ser homologadas separadamente.
 
 ## Não confundir as duas integrações
 
