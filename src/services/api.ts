@@ -52,6 +52,14 @@ async function request<T>(
   const baseUrl = API_BASE_URL.replace(/\/+$/, '');
   const cleanPath = path.startsWith('/') ? path : `/${path}`;
   const fullUrl = `${baseUrl}${cleanPath}`;
+
+  // Never send credentials or financial data over cleartext outside development.
+  const isDevelopment = typeof __DEV__ !== 'undefined' && __DEV__;
+  const isSecureUrl = /^https:\/\//i.test(fullUrl);
+  if (!isDevelopment && !isSecureUrl) {
+    throw new ApiError('A conexão segura com o servidor não está configurada.', 0);
+  }
+
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
 

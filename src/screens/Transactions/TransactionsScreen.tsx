@@ -91,6 +91,7 @@ export function TransactionsScreen({ route, navigation }: TransactionsScreenProp
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Busca, filtros, ordenação, visualização e página
   const [search, setSearch] = useState('');
@@ -133,16 +134,16 @@ export function TransactionsScreen({ route, navigation }: TransactionsScreenProp
   const categoryName = (id: number) => categoryById.get(id)?.nome;
 
   const loadData = useCallback(async () => {
-    try {
-      const [txs, cats] = await Promise.all([api.listTransactions(), api.listCategories()]);
-      setTransactions(txs);
-      setCategories(cats);
-    } catch (err) {
-      console.error('Failed to load transactions:', err);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
+    const [txs, cats] = await Promise.allSettled([api.listTransactions(), api.listCategories()]);
+    if (txs.status === 'fulfilled') {
+      setTransactions(txs.value);
+      setLoadError(null);
+    } else {
+      setLoadError(txs.reason instanceof ApiError ? txs.reason.message : 'Não foi possível carregar as transações.');
     }
+    if (cats.status === 'fulfilled') setCategories(cats.value);
+    setLoading(false);
+    setRefreshing(false);
   }, []);
 
   useEffect(() => {
@@ -699,12 +700,17 @@ export function TransactionsScreen({ route, navigation }: TransactionsScreenProp
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
           ListEmptyComponent={
             <Card style={styles.emptyCard}>
-              <Text style={styles.emptyTitle}>Nenhuma movimentação</Text>
+              <Text style={styles.emptyTitle}>{loadError ? 'Não foi possível carregar' : 'Nenhuma movimentação'}</Text>
               <Text style={styles.emptySubtitle}>
-                {transactions.length === 0
+                {loadError ?? (transactions.length === 0
                   ? 'Registre sua primeira transação para começar.'
-                  : 'Não encontramos transações com esta busca ou filtro.'}
+                  : 'Não encontramos transações com esta busca ou filtro.')}
               </Text>
+              {loadError ? (
+                <TouchableOpacity accessibilityRole="button" onPress={loadData} style={{ marginTop: spacing.md }}>
+                  <Text style={[styles.emptyTitle, { color: colors.primary }]}>Tentar novamente</Text>
+                </TouchableOpacity>
+              ) : null}
             </Card>
           }
         />
