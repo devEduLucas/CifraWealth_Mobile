@@ -27,8 +27,12 @@ let memoryRemember: boolean | null = null;
 export const storage = {
   async setToken(token: string): Promise<void> {
     memoryToken = token;
+    memoryRefreshToken = null;
+    memoryAuthSessionId = null;
     try {
       await SecureStore.setItemAsync(TOKEN_KEY, token);
+      await SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY);
+      await SecureStore.deleteItemAsync(AUTH_SESSION_ID_KEY);
     } catch {
       // Fallback in environments without hardware keystore
     }
