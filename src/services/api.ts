@@ -1,5 +1,6 @@
 import { API_BASE_URL } from './config';
 import { storage } from './storage';
+import { notifySessionExpired } from './sessionEvents';
 import {
   AccountDeletionChallenge,
   AuthResponse,
@@ -20,6 +21,7 @@ import {
 
 const DEFAULT_REQUEST_TIMEOUT_MS = 30_000;
 const AUTH_REQUEST_TIMEOUT_MS = 60_000;
+const SESSION_REVOKE_TIMEOUT_MS = 5_000;
 const FILE_IMPORT_TIMEOUT_MS = 120_000;
 
 export class ApiError extends Error {
@@ -29,6 +31,85 @@ export class ApiError extends Error {
     this.name = 'ApiError';
     this.status = status;
   }
+
+function assertSecureApiUrl(url: string): void {
+  const isDevelopment = typeof __DEV__ !== 'undefined' && __DEV__;
+  if (!isDevelopment && !/^https:\/\//i.test(url)) {
+    throw new ApiError('A conexão segura com o servidor não está configurada.', 0);
+  }
+}
+}
+
+let refreshInFlight: Promise<string | null> | null = null;
+
+async function refreshAccessToken(): Promise<string | null> {
+  if (refreshInFlight) return refreshInFlight;
+
+  refreshInFlight = (async () => {
+    const refreshToken = await storage.getRefreshToken();
+    if (!refreshToken) {
+      await storage.clear();
+      notifySessionExpired();
+      return null;
+    }
+
+    const url = `${API_BASE_URL.replace(/\/+$/, '')}/auth/refresh`;
+    assertSecureApiUrl(url);
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), AUTH_REQUEST_TIMEOUT_MS);
+
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken }),
+        signal: controller.signal,
+      });
+      const data = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        if (response.status === 400 || response.status === 401) {
+          await storage.clear();
+          notifySessionExpired();
+          return null;
+        }
+        throw new ApiError(
+          data?.message || 'Não foi possível renovar sua sessão agora. Tente novamente.',
+          response.status
+        );
+      }
+
+      if (
+        typeof data?.token !== 'string' ||
+        typeof data?.refreshToken !== 'string' ||
+        typeof data?.sessionId !== 'string'
+      ) {
+        throw new ApiError('O servidor retornou uma renovação de sessão inválida.', 502);
+      }
+
+      // Não restaure uma sessão antiga se a pessoa saiu ou entrou em outra conta
+      // enquanto a renovação estava em andamento.
+      if ((await storage.getRefreshToken()) !== refreshToken) {
+        return storage.getToken();
+      }
+
+      await storage.setAuthSessionTokens(data.token, data.refreshToken, data.sessionId);
+      if (data.user) await storage.setUser(data.user);
+      return data.token as string;
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
+      if (controller.signal.aborted) {
+        throw new ApiError('A renovação da sessão demorou demais. Verifique sua conexão e tente novamente.', 408);
+      }
+      throw new ApiError('Não foi possível renovar sua sessão por causa de uma falha de conexão.', 0);
+    } finally {
+      clearTimeout(timeout);
+    }
+  })().finally(() => {
+    refreshInFlight = null;
+  });
+
+  return refreshInFlight;
 }
 
 async function request<T>(
@@ -44,9 +125,7 @@ async function request<T>(
 
   if (requiresAuth) {
     const token = await storage.getToken();
-    if (token) {
-      headers.Authorization = `Bearer ${token}`;
-    }
+    if (token) headers.Authorization = `Bearer ${token}`;
   }
 
   const baseUrl = API_BASE_URL.replace(/\/+$/, '');
@@ -54,25 +133,34 @@ async function request<T>(
   const fullUrl = `${baseUrl}${cleanPath}`;
 
   // Never send credentials or financial data over cleartext outside development.
-  const isDevelopment = typeof __DEV__ !== 'undefined' && __DEV__;
-  const isSecureUrl = /^https:\/\//i.test(fullUrl);
-  if (!isDevelopment && !isSecureUrl) {
-    throw new ApiError('A conexão segura com o servidor não está configurada.', 0);
-  }
+  assertSecureApiUrl(fullUrl);
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
-    const response = await fetch(fullUrl, {
+    const send = () => fetch(fullUrl, {
       ...options,
       headers,
       signal: controller.signal,
     });
 
+    let response = await send();
+
     if (requiresAuth && response.status === 401) {
-      await storage.clear();
-      throw new ApiError('Sessão expirada. Faça login novamente.', 401);
+      const renewedToken = await refreshAccessToken();
+      if (!renewedToken) {
+        throw new ApiError('Sua sessão expirou. Faça login novamente.', 401);
+      }
+
+      headers.Authorization = `Bearer ${renewedToken}`;
+      response = await send();
+
+      if (response.status === 401) {
+        await storage.clear();
+        notifySessionExpired();
+        throw new ApiError('Sua sessão não é mais válida. Faça login novamente.', 401);
+      }
     }
 
     const data = await response.json().catch(() => null);
@@ -124,16 +212,46 @@ export const api = {
       '/auth/login',
       {
         method: 'POST',
-        body: JSON.stringify({ email: email.trim().toLowerCase(), password: senha }),
+        body: JSON.stringify({ email: email.trim().toLowerCase(), password: senha, client: 'mobile' }),
       },
       false,
       AUTH_REQUEST_TIMEOUT_MS
     );
     if (res.token) {
-      await storage.setToken(res.token);
+      if (res.refreshToken && res.sessionId) {
+        await storage.setAuthSessionTokens(res.token, res.refreshToken, res.sessionId);
+      } else {
+        // Compatibilidade temporária com servidores ainda não atualizados.
+        await storage.setToken(res.token);
+      }
       await storage.setUser(res.user);
     }
     return res;
+  },
+
+  async revokeAuthSession(): Promise<void> {
+    const refreshToken = await storage.getRefreshToken();
+    if (!refreshToken) return;
+
+    const url = `${API_BASE_URL.replace(/\/+$/, '')}/auth/logout`;
+    assertSecureApiUrl(url);
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), SESSION_REVOKE_TIMEOUT_MS);
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken }),
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timeout);
+    }
+
+    if (!response.ok && response.status !== 401) {
+      throw new ApiError('Não foi possível revogar a sessão no servidor.', response.status);
+    }
   },
 
   async googleLogin(idToken: string): Promise<AuthResponse> {
@@ -141,13 +259,18 @@ export const api = {
       '/auth/google',
       {
         method: 'POST',
-        body: JSON.stringify({ idToken }),
+        body: JSON.stringify({ idToken, client: 'mobile' }),
       },
       false,
       AUTH_REQUEST_TIMEOUT_MS
     );
     if (res.token) {
-      await storage.setToken(res.token);
+      if (res.refreshToken && res.sessionId) {
+        await storage.setAuthSessionTokens(res.token, res.refreshToken, res.sessionId);
+      } else {
+        // Compatibilidade temporária com servidores ainda não atualizados.
+        await storage.setToken(res.token);
+      }
       await storage.setUser(res.user);
     }
     return res;
