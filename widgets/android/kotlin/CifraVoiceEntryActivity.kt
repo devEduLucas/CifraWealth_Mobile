@@ -666,8 +666,8 @@ class CifraVoiceEntryActivity : Activity() {
 
     val best = scores.firstOrNull() ?: return null
     val runnerUp = scores.getOrNull(1)
-    if (best.score < 8) return null
-    if (runnerUp != null && best.score - runnerUp.score < 3) return null
+    if (best.score < 16) return null
+    if (runnerUp != null && best.score - runnerUp.score < 6) return null
     return best
   }
 
@@ -1129,7 +1129,8 @@ class CifraVoiceEntryActivity : Activity() {
 
     val matches = Regex("\\b($numeric)$scale\\b").findAll(transcript).toList()
     if (matches.size != 1) return null
-    return parseBrazilianNumber(matches[0].groupValues[1], matches[0].groupValues.getOrNull(2))
+    val amount = parseBrazilianNumber(matches[0].groupValues[1], matches[0].groupValues.getOrNull(2)) ?: return null
+    return amount + spokenCents
   }
 
   private fun parseCentavosAfterCurrency(transcript: String): Double {
@@ -1198,7 +1199,7 @@ class CifraVoiceEntryActivity : Activity() {
       "pedi", "pedido", "desembolsei", "saquei", "retirei", "retirar", "enviei",
       "mandei", "transferi", "recebi", "receber", "recebimento", "ganhei", "ganhar",
       "entrou", "depositaram", "depositado", "vendi", "vender", "venda", "fiz", "foi", "passei",
-      "lance", "lancar", "lancamento", "registrar", "registra", "registre",
+      "lance", "lancar", "lancamento", "registrar", "registra", "registre", "caiu", "conta", "contas",
       "despesa", "despesas", "receita", "receitas", "saida", "entrada", "entradas",
       "pix", "transferencia", "categoria", "categorias", "tipo", "debito", "credito",
       "assinei", "assinar", "contratei", "contratar", "renovei", "abasteci", "abastecer",
