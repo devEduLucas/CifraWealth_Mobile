@@ -201,3 +201,14 @@ test('permite reconhecer uma categoria personalizada mencionada explicitamente',
   ], result.value.tipo);
   assert.equal(suggestion?.nome, 'Cursos');
 });
+
+test('não interpreta salário como receita quando a pessoa diz que não recebeu', () => {
+  const result = parseVoiceTransactionCommand('Não recebi 100 reais de salário');
+  assert.equal(result.success, false);
+});
+
+test('reconhece uma receita válida depois de uma despesa negada', () => {
+  const result = parseVoiceTransactionCommand('Não paguei a conta e recebi 100 reais de salário');
+  assert.equal(result.success, true);
+  if (result.success) assert.equal(result.value.tipo, 'receita');
+});
