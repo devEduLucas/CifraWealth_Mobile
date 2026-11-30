@@ -14,9 +14,19 @@ const WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
 const IOS_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
 const ANDROID_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID;
 
-// No Android, o provider Google do Expo deriva o redirect nativo do applicationId
-// (com.cifrawealth.app:/oauthredirect). Deixe redirectUri sem override para manter
-// o state da AuthSession associado ao callback que o Android realmente abre.
+// O callback Android desta integração usa o esquema reverso do OAuth Client ID.
+// Ele precisa corresponder ao scheme registrado no app.json para o Android abrir
+// exatamente o redirectUri que foi enviado ao Google.
+const NORMALIZED_ANDROID_CLIENT_ID = ANDROID_CLIENT_ID?.trim();
+const ANDROID_CLIENT_ID_PREFIX = NORMALIZED_ANDROID_CLIENT_ID?.replace(
+  /\.apps\.googleusercontent\.com$/i,
+  ''
+);
+const ANDROID_REDIRECT_URI =
+  ANDROID_CLIENT_ID_PREFIX &&
+  ANDROID_CLIENT_ID_PREFIX !== NORMALIZED_ANDROID_CLIENT_ID
+    ? `com.googleusercontent.apps.${ANDROID_CLIENT_ID_PREFIX}:/oauthredirect`
+    : undefined;
 
 const PLATFORM_CLIENT_ID = Platform.select({
   android: ANDROID_CLIENT_ID,
@@ -39,6 +49,9 @@ export function useGoogleAuth(
     webClientId: WEB_CLIENT_ID,
     iosClientId: IOS_CLIENT_ID,
     androidClientId: ANDROID_CLIENT_ID,
+    ...(Platform.OS === 'android' && ANDROID_REDIRECT_URI
+      ? { redirectUri: ANDROID_REDIRECT_URI }
+      : {}),
     scopes: ['openid', 'profile', 'email'],
     selectAccount: true,
     ...(nonce ? { extraParams: { nonce } } : {}),
