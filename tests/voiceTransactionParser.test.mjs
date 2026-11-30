@@ -79,7 +79,7 @@ test('reconhece salário recebido como receita e preserva a descrição', () => 
   if (!result.success) return;
   assert.equal(result.value.tipo, 'receita');
   assert.equal(result.value.valor, 2350);
-  assert.match(result.value.descricao.toLowerCase(), /salario/);
+  assert.match(result.value.descricao.toLowerCase(), /sal[aá]rio/);
 });
 
 test('uma ação explícita de despesa prevalece sobre palavras de contexto de receita', () => {
@@ -87,7 +87,7 @@ test('uma ação explícita de despesa prevalece sobre palavras de contexto de r
   assert.equal(result.success, true);
   if (!result.success) return;
   assert.equal(result.value.tipo, 'despesa');
-  assert.match(result.value.descricao.toLowerCase(), /salario/);
+  assert.match(result.value.descricao.toLowerCase(), /sal[aá]rio/);
 });
 
 test('preserva centavos falados com símbolo de moeda', () => {
@@ -149,7 +149,10 @@ test('identifica pix enviado como despesa', () => {
 test('identifica transferência recebida como receita', () => {
   const result = parseVoiceTransactionCommand('Recebi uma transferência de 600 reais');
   assert.equal(result.success, true);
-  if (result.success) assert.equal(result.value.tipo, 'receita');
+  if (result.success) {
+    assert.equal(result.value.tipo, 'receita');
+    assert.match(result.value.descricao.toLowerCase(), /transfer[eê]ncia/);
+  }
 });
 
 test('ignora um verbo negado quando outra ação válida identifica o tipo', () => {
