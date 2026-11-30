@@ -352,9 +352,13 @@ function findActionIndex(transcript: string, actions: string[]): number {
     let match: RegExpExecArray | null;
 
     while ((match = matcher.exec(transcript)) !== null) {
-      const before = transcript.slice(Math.max(0, match.index - 12), match.index);
-      // "Não paguei" ou "não recebi" não devem classificar a frase.
-      if (/\bnao(?:\s+eu)?\s*$/.test(before)) continue;
+      const before = transcript.slice(Math.max(0, match.index - 64), match.index);
+      // A negação vale até uma conjunção/contraste que inicie outra ação.
+      // Ex.: "não recebi salário" não é receita, mas "não paguei e recebi" é.
+      const currentClause = before
+        .split(/\b(?:mas|porem|contudo|entretanto|e)\b/)
+        .slice(-1)[0] ?? before;
+      if (/\b(?:nao|nunca|jamais|sem)\b/.test(currentClause)) continue;
       positions.push(match.index);
       break;
     }
