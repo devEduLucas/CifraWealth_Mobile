@@ -1072,8 +1072,12 @@ class CifraVoiceEntryActivity : Activity() {
       actions.any { action ->
         val actionPattern = action.split(" ").joinToString("\\s+") { Regex.escape(it) }
         Regex("\\b" + actionPattern + "\\b").findAll(transcript).any { match ->
-          val before = transcript.substring(0, match.range.first).takeLast(12)
-          !Regex("\\bnao(?:\\s+eu)?\\s*$").containsMatchIn(before)
+          val before = transcript.substring(0, match.range.first).takeLast(64)
+          val currentClause = before
+            .split(Regex("\\b(?:mas|porem|contudo|entretanto|e)\\b"))
+            .lastOrNull()
+            .orEmpty()
+          !Regex("\\b(?:nao|nunca|jamais|sem)\\b").containsMatchIn(currentClause)
         }
       }
 
