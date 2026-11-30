@@ -8,6 +8,7 @@ import { neoShadow, useAuthTheme } from '../../theme/authTheme';
 
 interface GoogleAuthSectionProps {
   mode: 'signin' | 'signup';
+  canContinue?: boolean;
 }
 
 const LABELS = {
@@ -46,7 +47,7 @@ function GoogleTile({ label, onPress, loading, disabled, hint }: GoogleTileProps
   );
 }
 
-function ConfiguredGoogle({ mode }: GoogleAuthSectionProps) {
+function ConfiguredGoogle({ mode, canContinue = true }: GoogleAuthSectionProps) {
   const { loginWithGoogle } = useAuth();
   const { palette: p } = useAuthTheme();
   const [error, setError] = useState<string | null>(null);
@@ -57,8 +58,8 @@ function ConfiguredGoogle({ mode }: GoogleAuthSectionProps) {
       <GoogleTile
         label={LABELS[mode]}
         loading={loading || !ready}
-        disabled={!ready || loading}
-        hint={!ready ? 'Preparando o login do Google' : LABELS[mode]}
+        disabled={!canContinue || !ready || loading}
+        hint={!canContinue ? 'Aceite os Termos de Uso e a Política de Privacidade antes de continuar.' : !ready ? 'Preparando o login do Google' : LABELS[mode]}
         onPress={() => {
           setError(null);
           void start();
@@ -73,7 +74,7 @@ function ConfiguredGoogle({ mode }: GoogleAuthSectionProps) {
   );
 }
 
-function GoogleNotConfigured({ mode }: GoogleAuthSectionProps) {
+function GoogleNotConfigured({ mode, canContinue = true }: GoogleAuthSectionProps) {
   const { palette: p } = useAuthTheme();
   const [showError, setShowError] = useState(false);
 
@@ -82,8 +83,9 @@ function GoogleNotConfigured({ mode }: GoogleAuthSectionProps) {
       {/* Keep the tile pressable: never present a dead/disabled social button. */}
       <GoogleTile
         label={LABELS[mode]}
+        disabled={!canContinue}
         onPress={() => setShowError(true)}
-        hint={LABELS[mode]}
+        hint={!canContinue ? 'Aceite os Termos de Uso e a Política de Privacidade antes de continuar.' : LABELS[mode]}
       />
       {showError ? (
         <Text accessibilityRole="alert" style={[styles.error, { color: p.error }]}>
@@ -95,11 +97,13 @@ function GoogleNotConfigured({ mode }: GoogleAuthSectionProps) {
   );
 }
 
-export function GoogleAuthSection({ mode }: GoogleAuthSectionProps) {
+export function GoogleAuthSection({ mode, canContinue = true }: GoogleAuthSectionProps) {
   return (
     <View style={styles.wrapper}>
       <AuthDivider />
-      {isGoogleConfigured ? <ConfiguredGoogle mode={mode} /> : <GoogleNotConfigured mode={mode} />}
+      {isGoogleConfigured
+        ? <ConfiguredGoogle mode={mode} canContinue={canContinue} />
+        : <GoogleNotConfigured mode={mode} canContinue={canContinue} />}
     </View>
   );
 }
