@@ -68,6 +68,7 @@ const EXPENSE_ACTIONS = [
   'pix enviado',
   'passei no cartao',
   'passei no debito',
+  'passei',
   'fiz um pix',
   'fiz pix',
   'foi debitado',
