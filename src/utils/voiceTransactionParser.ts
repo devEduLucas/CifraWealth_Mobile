@@ -160,7 +160,7 @@ const COMMAND_WORDS = new Set([
   ...INCOME_ACTIONS,
   'fiz', 'foi', 'passei', 'lance', 'lancar', 'lancamento', 'registrar', 'registra', 'registre',
   'categoria', 'categorias', 'tipo',
-  'pix', 'transferencia', 'transferido', 'transferida', 'debito', 'credito',
+  'transferido', 'transferida', 'debito', 'credito',
   'real', 'reais', 'r$', 'centavo', 'centavos',
   'de', 'do', 'da', 'dos', 'das', 'no', 'na', 'nos', 'nas',
   'em', 'com', 'para', 'pra', 'por', 'a', 'o', 'as', 'os',
