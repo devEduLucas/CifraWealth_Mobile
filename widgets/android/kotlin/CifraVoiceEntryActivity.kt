@@ -1046,7 +1046,7 @@ class CifraVoiceEntryActivity : Activity() {
       .trim()
     val expenseActions = listOf(
       "transferencia enviada", "pix enviado", "fiz um pix", "fiz pix",
-      "passei no cartao", "passei no debito", "foi debitado", "foi descontado",
+      "passei no cartao", "passei no debito", "passei", "foi debitado", "foi descontado",
       "paguei", "pagar", "pago", "pagando", "gastei", "gastar", "gasto",
       "comprei", "comprar", "compra", "adquiri", "adquirir", "pedi", "pedido",
       "desembolsei", "saquei", "retirei", "retirar", "enviei", "mandei", "transferi",
@@ -1056,14 +1056,17 @@ class CifraVoiceEntryActivity : Activity() {
     )
     val incomeActions = listOf(
       "transferencia recebida", "pix recebido", "caiu na conta", "depositaram para mim",
-      "deposito recebido", "me pagaram", "pagaram para mim", "recebi", "receber",
-      "recebimento", "ganhei", "ganhar", "entrou", "depositaram", "depositado",
-      "vendi", "vender", "venda recebida", "rendimento", "rendimentos",
-      "juros recebidos", "dividendos", "proventos", "salario", "salarios",
-      "remuneracao", "decimo terceiro", "adiantamento", "bonus", "comissao",
-      "reembolso", "estorno", "cashback", "restituicao", "aposentadoria",
-      "pensao", "beneficio", "renda extra", "freelance", "receita", "receitas",
+      "deposito recebido", "me pagaram", "pagaram para mim", "fui pago", "recebi",
+      "receber", "recebimento", "ganhei", "ganhar", "entrou", "depositaram",
+      "depositado", "vendi", "vender", "venda recebida", "receita", "receitas",
       "entrada", "entradas"
+    )
+    val incomeContextWords = listOf(
+      "salario", "salarios", "remuneracao", "ordenado", "holerite", "contracheque",
+      "decimo terceiro", "adiantamento", "bonus", "comissao", "rendimento", "rendimentos",
+      "juros recebidos", "dividendo", "dividendos", "proventos", "reembolso", "estorno",
+      "cashback", "restituicao", "aposentadoria", "pensao", "beneficio", "renda extra",
+      "freelance", "aluguel recebido", "venda recebida"
     )
     fun containsAction(actions: List<String>): Boolean =
       actions.any { action ->
@@ -1076,8 +1079,11 @@ class CifraVoiceEntryActivity : Activity() {
 
     val expense = containsAction(expenseActions)
     val income = containsAction(incomeActions)
+    val incomeContext = containsAction(incomeContextWords)
     if (expense && income) return null to "Diga apenas uma movimentação por vez: receita ou despesa."
-    if (!expense && !income) return null to "Não identifiquei se é receita ou despesa. Ex.: “Gastei 32 reais no almoço”."
+    if (!expense && !income && !incomeContext) {
+      return null to "Não identifiquei se é receita ou despesa. Ex.: “Gastei 32 reais no almoço”."
+    }
 
     val amount = findAmount(transcript)
       ?: return null to "Não consegui identificar o valor. Diga números ou valores por extenso, seguidos de reais."
@@ -1172,10 +1178,7 @@ class CifraVoiceEntryActivity : Activity() {
       "pix", "transferencia", "categoria", "categorias", "tipo", "debito", "credito",
       "assinei", "assinar", "contratei", "contratar", "renovei", "abasteci", "abastecer",
       "debitaram", "debitado", "descontaram", "descontado", "cobraram", "cobrado",
-      "cobrou", "me cobraram", "salario", "salarios", "rendimento", "rendimentos",
-      "dividendos", "proventos", "reembolso", "estorno", "cashback", "restituicao",
-      "aposentadoria", "pensao", "beneficio", "bonus", "comissao", "adiantamento",
-      "freelance", "real", "reais", "r$", "centavo", "centavos", "de", "do", "da",
+      "cobrou", "me cobraram", "real", "reais", "r$", "centavo", "centavos", "de", "do", "da",
       "dos", "das", "no", "na", "nos", "nas", "em", "com", "para", "pra", "por",
       "a", "o", "as", "os", "um", "uma", "uns", "umas", "hoje", "ontem", "anteontem",
       "amanha", "e", "cartao", "valor", "quantia", "total"
