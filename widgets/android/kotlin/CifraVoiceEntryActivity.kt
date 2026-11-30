@@ -1216,49 +1216,112 @@ class CifraVoiceEntryActivity : Activity() {
     private const val REQUEST_MICROPHONE = 7312
     private val CATEGORY_KEYWORDS = mapOf(
       "alimentacao" to setOf(
-        "alimentacao", "comida", "supermercado", "mercado", "padaria", "restaurante",
-        "lanchonete", "ifood", "delivery", "almoco", "jantar", "cafe", "lanche",
-        "acougue", "hortifruti", "pizzaria", "marmita"
+        "alimentacao", "alimentar", "comida", "mercado", "supermercado", "feira",
+        "hortifruti", "sacolao", "acougue", "padaria", "pao", "restaurante",
+        "lanchonete", "lanche", "almoco", "jantar", "cafe", "marmita", "ifood",
+        "delivery", "rappi", "pizzaria", "pizza", "hamburguer", "sushi", "pastel",
+        "doces", "bebida", "agua", "sorvete", "acai", "refeicao", "quitanda",
+        "mercearia", "confeitaria", "bolo", "self service"
       ),
       "transporte" to setOf(
-        "transporte", "uber", "99", "taxi", "gasolina", "combustivel", "posto",
-        "onibus", "metro", "estacionamento", "pedagio", "passagem", "aplicativo"
+        "transporte", "mobilidade", "uber", "99", "taxi", "onibus", "metro", "trem",
+        "passagem", "combustivel", "gasolina", "etanol", "diesel", "posto",
+        "abastecimento", "estacionamento", "pedagio", "oficina", "mecanico",
+        "lavagem", "corrida", "bilhete unico", "moto", "carro", "pneu",
+        "oleo do carro", "manutencao veicular"
       ),
       "moradia" to setOf(
-        "moradia", "casa", "aluguel", "condominio", "energia", "luz", "agua",
-        "gas", "internet", "moveis", "reforma", "manutencao"
+        "moradia", "casa", "habitacao", "residencia", "aluguel", "locacao",
+        "condominio", "iptu", "energia", "conta de luz", "luz", "eletricidade",
+        "agua", "conta de agua", "gas", "gas de cozinha", "internet", "moveis",
+        "reforma", "encanador", "eletricista", "material de construcao", "imovel",
+        "manutencao da casa", "faxina", "diarista"
       ),
       "saude" to setOf(
-        "saude", "farmacia", "remedio", "medico", "consulta", "exame", "dentista",
-        "hospital", "terapia", "plano", "clinica"
+        "saude", "medicina", "farmacia", "remedio", "remedios", "medicamento",
+        "medicamentos", "medico", "consulta", "exame", "dentista", "hospital",
+        "terapia", "psicologo", "psicologa", "clinica", "plano de saude",
+        "convenio", "fisioterapia", "cirurgia", "vacina", "laboratorio", "oculos",
+        "lente de contato"
       ),
       "educacao" to setOf(
-        "educacao", "escola", "faculdade", "curso", "mensalidade", "livro",
-        "material", "idioma", "universidade"
+        "educacao", "estudos", "escola", "faculdade", "universidade", "senai",
+        "sesi", "curso", "cursos", "mensalidade", "matricula", "livro", "livros",
+        "material escolar", "apostila", "idioma", "ingles", "wizard", "aula",
+        "aulas", "certificado", "treinamento"
       ),
       "lazer" to setOf(
-        "lazer", "cinema", "viagem", "passeio", "jogo", "streaming", "show",
-        "parque", "festa", "entretenimento"
+        "lazer", "entretenimento", "diversao", "cinema", "filme", "streaming",
+        "netflix", "spotify", "youtube premium", "show", "ingresso", "parque",
+        "festa", "teatro", "game", "jogo", "videogame", "bar", "balada",
+        "passeio", "evento", "assinatura de streaming"
       ),
       "compras" to setOf(
-        "compras", "roupa", "calcado", "tenis", "eletronico", "loja", "acessorio",
-        "presente", "shopping"
+        "compras", "vestuario", "roupas", "roupa", "camiseta", "calca", "vestido",
+        "calcado", "tenis", "sapato", "eletronico", "eletronicos", "notebook",
+        "computador", "celular", "telefone", "loja", "shopping", "acessorio",
+        "acessorios", "presente", "perfume", "maquiagem", "mochila", "relogio",
+        "eletrodomestico"
       ),
       "salario" to setOf(
-        "salario", "pagamento", "remuneracao", "pro labore", "holerite", "ordenado"
+        "salario", "salarios", "remuneracao", "ordenado", "holerite", "contracheque",
+        "pagamento mensal", "folha de pagamento", "pro labore", "decimo terceiro",
+        "plr", "adiantamento salarial"
       ),
       "investimentos" to setOf(
-        "investimentos", "investimento", "rendimento", "dividendo", "juros",
-        "aplicacao", "tesouro", "acao", "fundos"
+        "investimentos", "investimento", "aplicacao", "aplicacoes", "cdb", "cdi",
+        "tesouro", "tesouro direto", "acao", "acoes", "fundos", "fundo imobiliario",
+        "fiis", "dividendo", "dividendos", "juros", "rendimento", "rendimentos",
+        "poupanca", "renda fixa", "renda variavel", "cripto", "criptomoeda",
+        "bitcoin", "resgate"
       ),
       "pets" to setOf(
-        "pets", "pet", "cachorro", "gato", "racao", "veterinario", "banho", "tosa"
+        "pets", "pet", "petshop", "pet shop", "animais", "cachorro", "cachorros",
+        "gato", "gatos", "racao", "veterinario", "veterinaria", "banho e tosa",
+        "tosa", "areia de gato", "vacina do pet", "consulta veterinaria"
       ),
       "servicos" to setOf(
-        "servicos", "faxina", "diarista", "conserto", "manutencao", "assinatura"
+        "servicos", "servico", "prestadores", "faxina", "diarista", "conserto",
+        "manutencao", "chaveiro", "encanador", "eletricista", "costureira",
+        "pintor", "marceneiro", "instalacao", "assistencia tecnica", "mao de obra"
       ),
       "impostos" to setOf(
-        "impostos", "iptu", "ipva", "imposto", "taxa", "tributo"
+        "impostos", "tributos", "taxas", "iptu", "ipva", "imposto de renda",
+        "irpf", "imposto", "tributo", "das", "mei", "taxa", "licenciamento", "multa"
+      ),
+      "assinaturas" to setOf(
+        "assinaturas", "assinatura", "servicos digitais", "mensalidade de aplicativo",
+        "plano anual", "prime video", "amazon prime", "disney plus", "hbo max",
+        "globoplay", "icloud", "google one", "microsoft 365", "adobe", "canva pro",
+        "mensalidade digital"
+      ),
+      "beleza" to setOf(
+        "beleza", "cuidados pessoais", "estetica", "cabeleireiro", "cabeleireira",
+        "salao", "barbearia", "corte de cabelo", "manicure", "pedicure", "unha",
+        "cosmetico", "cosmeticos", "skincare", "depilacao"
+      ),
+      "viagem" to setOf(
+        "viagem", "turismo", "hospedagem", "hotel", "pousada", "airbnb",
+        "passagem aerea", "voo", "aeroporto", "bagagem", "reserva de hotel",
+        "aluguel de carro"
+      ),
+      "doacoes" to setOf(
+        "doacoes", "doacao", "caridade", "contribuicao", "contribuicoes",
+        "instituicao", "igreja", "ong", "campanha solidaria"
+      ),
+      "bancos" to setOf(
+        "bancos", "tarifas bancarias", "taxas bancarias", "tarifa bancaria",
+        "taxa bancaria", "anuidade", "manutencao de conta", "taxa de cartao",
+        "juros do cartao", "multa por atraso", "iof"
+      ),
+      "renda extra" to setOf(
+        "renda extra", "freelance", "freela", "bico", "trabalho extra",
+        "servico prestado", "aula particular", "consultoria", "comissao",
+        "bonus", "premiacao"
+      ),
+      "reembolsos" to setOf(
+        "reembolsos", "reembolso", "estornos", "estorno", "cashback",
+        "restituicao", "devolucao", "dinheiro devolvido"
       )
     )
     private val NUMBER_VALUES = mapOf(
