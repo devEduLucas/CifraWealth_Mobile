@@ -19,7 +19,7 @@ const ANDROID_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID;
 // exatamente o redirectUri que foi enviado ao Google.
 const NORMALIZED_ANDROID_CLIENT_ID = ANDROID_CLIENT_ID?.trim();
 const ANDROID_CLIENT_ID_PREFIX = NORMALIZED_ANDROID_CLIENT_ID?.replace(
-  /\\.apps\\.googleusercontent\\.com$/i,
+  /\.apps\.googleusercontent\.com$/i,
   ''
 );
 const ANDROID_REDIRECT_URI =
