@@ -36,7 +36,7 @@ type IconComponent = ComponentType<{ size?: number; color?: string; strokeWidth?
 // Segura o splash nativo (logo no azul da marca) até a intro estar desenhada na tela.
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
-const BRAND_MID = '#1D8EC8'; // meio do degradê azul → teal; igual ao fundo do splash nativo
+const BRAND_MID = '#0050FF'; // azul principal; igual ao fundo do splash nativo
 const WHITE = '#FFFFFF';
 const MINT = '#99F6E4'; // teal claro da marca
 const SKY = '#BFDBFE'; // azul claro da marca
