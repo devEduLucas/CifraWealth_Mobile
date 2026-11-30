@@ -125,6 +125,7 @@ const INCOME_ACTIONS = [
   'deposito recebido',
   'me pagaram',
   'pagaram para mim',
+  'fui pago',
   'recebi',
   'receber',
   'recebimento',
@@ -136,31 +137,18 @@ const INCOME_ACTIONS = [
   'vendi',
   'vender',
   'venda recebida',
-  'rendimento',
-  'rendimentos',
-  'juros recebidos',
-  'dividendos',
-  'proventos',
-  'salario',
-  'salarios',
-  'remuneracao',
-  'decimo terceiro',
-  'adiantamento',
-  'bonus',
-  'comissao',
-  'reembolso',
-  'estorno',
-  'cashback',
-  'restituicao',
-  'aposentadoria',
-  'pensao',
-  'beneficio',
-  'renda extra',
-  'freelance',
   'receita',
   'receitas',
   'entrada',
   'entradas',
+];
+
+const INCOME_CONTEXT_WORDS = [
+  'salario', 'salarios', 'remuneracao', 'ordenado', 'holerite', 'contracheque',
+  'decimo terceiro', 'adiantamento', 'bonus', 'comissao', 'rendimento', 'rendimentos',
+  'juros recebidos', 'dividendo', 'dividendos', 'proventos', 'reembolso', 'estorno',
+  'cashback', 'restituicao', 'aposentadoria', 'pensao', 'beneficio', 'renda extra',
+  'freelance', 'aluguel recebido', 'venda recebida',
 ];
 
 // Palavras de comando e conectivos retirados da descrição final.
@@ -169,7 +157,7 @@ const COMMAND_WORDS = new Set([
   'eu', 'meu', 'minha', 'me',
   ...EXPENSE_ACTIONS,
   ...INCOME_ACTIONS,
-  'fiz', 'foi', 'lance', 'lancar', 'lancamento', 'registrar', 'registra', 'registre',
+  'fiz', 'foi', 'passei', 'lance', 'lancar', 'lancamento', 'registrar', 'registra', 'registre',
   'categoria', 'categorias', 'tipo',
   'pix', 'transferencia', 'transferido', 'transferida', 'debito', 'credito',
   'real', 'reais', 'r$', 'centavo', 'centavos',
@@ -178,7 +166,7 @@ const COMMAND_WORDS = new Set([
   'um', 'uma', 'uns', 'umas', 'hoje', 'ontem', 'anteontem',
   'amanha', 'amanha', 'essa', 'este', 'esta', 'nesse', 'nessa',
   'mil', 'milhao', 'milhoes', 'e',
-  'cartao', 'credito', 'debito',
+  'cartao', 'credito', 'debito', 'cobrado', 'debitado', 'descontado',
   'valor', 'quantia', 'total',
   'favor', 'quero', 'preciso', 'pode', 'poderia',
 ]);
@@ -583,11 +571,12 @@ export function parseVoiceTransactionCommand(rawTranscript: string): VoiceTransa
   const transcript = normalize(raw).replace(/[!?;:]/g, ' ').replace(/\s+/g, ' ').trim();
   const expenseIndex = findActionIndex(transcript, EXPENSE_ACTIONS);
   const incomeIndex = findActionIndex(transcript, INCOME_ACTIONS);
+  const incomeContextIndex = findActionIndex(transcript, INCOME_CONTEXT_WORDS);
 
   if (expenseIndex >= 0 && incomeIndex >= 0) {
     return { success: false, message: 'Dite apenas uma movimentação por vez, indicando receita ou despesa.' };
   }
-  if (expenseIndex < 0 && incomeIndex < 0) {
+  if (expenseIndex < 0 && incomeIndex < 0 && incomeContextIndex < 0) {
     return {
       success: false,
       message: 'Não identifiquei se é uma receita ou uma despesa. Exemplos: “paguei 32 reais no almoço” ou “caiu 1.500 reais de salário”.',
