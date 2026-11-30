@@ -155,7 +155,7 @@ const INCOME_CONTEXT_WORDS = [
 // Palavras de comando e conectivos retirados da descrição final.
 // A frase original continua disponível para procurar termos de categoria.
 const COMMAND_WORDS = new Set([
-  'eu', 'meu', 'minha', 'me',
+  'eu', 'meu', 'minha', 'me', 'caiu', 'conta', 'contas',
   ...EXPENSE_ACTIONS,
   ...INCOME_ACTIONS,
   'fiz', 'foi', 'passei', 'lance', 'lancar', 'lancamento', 'registrar', 'registra', 'registre',
