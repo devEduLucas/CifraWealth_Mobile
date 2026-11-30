@@ -413,6 +413,30 @@ class CifraVoiceEntryActivity : Activity() {
         putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
         putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
         putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+          putStringArrayListExtra(
+            RecognizerIntent.EXTRA_BIASING_STRINGS,
+            arrayListOf(
+              "receita", "despesa", "gastei", "paguei", "comprei", "assinei", "abasteci",
+              "recebi", "ganhei", "caiu na conta", "pix recebido", "pix enviado",
+              "salário", "décimo terceiro", "adiantamento", "bônus", "comissão",
+              "rendimento", "dividendos", "reembolso", "estorno", "cashback",
+              "supermercado", "mercado", "feira", "hortifruti", "açougue", "padaria",
+              "restaurante", "lanchonete", "almoço", "jantar", "café", "marmita",
+              "iFood", "delivery", "Uber", "99", "táxi", "ônibus", "metrô",
+              "gasolina", "combustível", "estacionamento", "pedágio",
+              "aluguel", "condomínio", "conta de luz", "conta de água", "energia",
+              "farmácia", "remédio", "consulta médica", "dentista", "exame",
+              "escola", "faculdade", "SENAI", "curso", "mensalidade", "livro",
+              "cinema", "Netflix", "Spotify", "streaming", "show", "ingresso",
+              "viagem", "hotel", "passagem aérea", "roupa", "calçado", "tênis",
+              "notebook", "celular", "presente", "pet shop", "ração", "veterinário",
+              "diarista", "faxina", "manutenção", "conserto", "assinatura",
+              "imposto", "taxa bancária", "investimento", "CDB", "Tesouro Direto",
+              "poupança", "freelance", "renda extra", "venda", "doação"
+            )
+          )
+        }
       }
       speechRecognizer?.startListening(intent)
     } catch (_: SecurityException) {
@@ -618,16 +642,22 @@ class CifraVoiceEntryActivity : Activity() {
         reason = "As palavras da descrição combinam com o nome da categoria."
       }
 
-      val family = CATEGORY_KEYWORDS.entries.firstOrNull { entry ->
-        categoryTokens.any { it == entry.key || entry.value.contains(it) }
+      val families = CATEGORY_KEYWORDS.filter { entry ->
+        categoryTokens.any { token ->
+          token == entry.key ||
+            entry.value.any { keyword -> keyword == token || keyword.startsWith("$token ") || token.startsWith("$keyword ") }
+        }
       }
-      if (family != null) {
+      for (family in families) {
         val matchedKeywords = family.value.filter { keyword ->
           Regex("\\b" + Regex.escape(keyword) + "\\b").containsMatchIn(signal)
         }
         if (matchedKeywords.isNotEmpty()) {
-          score += 9 + (matchedKeywords.size - 1).coerceAtMost(3) * 2
-          reason = "Identifiquei palavras-chave relacionadas a " + category.nome + "."
+          val familyScore = 16 + (matchedKeywords.size - 1).coerceAtMost(5) * 3
+          if (familyScore > score) {
+            score = familyScore
+            reason = "Identifiquei palavras-chave relacionadas a " + category.nome + "."
+          }
         }
       }
 
@@ -1015,15 +1045,34 @@ class CifraVoiceEntryActivity : Activity() {
       .replace(Regex("\\s+"), " ")
       .trim()
     val expenseActions = listOf(
-      "gastei", "paguei", "comprei", "desembolsei", "saquei", "retirei",
-      "enviei", "transferi", "pix enviado", "despesa", "compra"
+      "transferencia enviada", "pix enviado", "fiz um pix", "fiz pix",
+      "passei no cartao", "passei no debito", "foi debitado", "foi descontado",
+      "paguei", "pagar", "pago", "pagando", "gastei", "gastar", "gasto",
+      "comprei", "comprar", "compra", "adquiri", "adquirir", "pedi", "pedido",
+      "desembolsei", "saquei", "retirei", "retirar", "enviei", "mandei", "transferi",
+      "debitaram", "debitado", "descontaram", "descontado", "cobraram", "cobrado",
+      "cobrou", "me cobraram", "assinei", "assinar", "contratei", "contratar",
+      "renovei", "abasteci", "abastecer", "despesa", "despesas", "saida", "compras"
     )
     val incomeActions = listOf(
-      "recebi", "ganhei", "entrou", "depositaram", "pix recebido",
-      "transferencia recebida", "receita", "salario", "rendimento", "vendi"
+      "transferencia recebida", "pix recebido", "caiu na conta", "depositaram para mim",
+      "deposito recebido", "me pagaram", "pagaram para mim", "recebi", "receber",
+      "recebimento", "ganhei", "ganhar", "entrou", "depositaram", "depositado",
+      "vendi", "vender", "venda recebida", "rendimento", "rendimentos",
+      "juros recebidos", "dividendos", "proventos", "salario", "salarios",
+      "remuneracao", "decimo terceiro", "adiantamento", "bonus", "comissao",
+      "reembolso", "estorno", "cashback", "restituicao", "aposentadoria",
+      "pensao", "beneficio", "renda extra", "freelance", "receita", "receitas",
+      "entrada", "entradas"
     )
     fun containsAction(actions: List<String>): Boolean =
-      actions.any { Regex("\\b" + Regex.escape(it) + "\\b").containsMatchIn(transcript) }
+      actions.any { action ->
+        val actionPattern = action.split(" ").joinToString("\\\\s+") { Regex.escape(it) }
+        Regex("\\b" + actionPattern + "\\b").findAll(transcript).any { match ->
+          val before = transcript.substring(0, match.range.first).takeLast(12)
+          !Regex("\\bnao(?:\\s+eu)?\\s*$").containsMatchIn(before)
+        }
+      }
 
     val expense = containsAction(expenseActions)
     val income = containsAction(incomeActions)
@@ -1113,14 +1162,23 @@ class CifraVoiceEntryActivity : Activity() {
 
   private fun extractDescription(raw: String): String {
     val commandWords = setOf(
-      "eu", "gastei", "paguei", "comprei", "desembolsei", "saquei", "retirei",
-      "enviei", "transferi", "recebi", "ganhei", "entrou", "depositaram",
-      "vendi", "fiz", "foi", "lance", "lancar", "registrar", "registra",
-      "despesa", "receita", "compra", "pix", "transferencia", "categoria",
-      "real", "reais", "r$", "centavo", "centavos", "de", "do", "da", "dos",
-      "das", "no", "na", "nos", "nas", "em", "com", "para", "pra", "por",
-      "a", "o", "as", "os", "um", "uma", "uns", "umas", "hoje", "ontem",
-      "anteontem", "e"
+      "eu", "meu", "minha", "me", "gastei", "gastar", "gasto", "paguei", "pagar",
+      "pago", "pagando", "comprei", "comprar", "compra", "adquiri", "adquirir",
+      "pedi", "pedido", "desembolsei", "saquei", "retirei", "retirar", "enviei",
+      "mandei", "transferi", "recebi", "receber", "recebimento", "ganhei", "ganhar",
+      "entrou", "depositaram", "depositado", "vendi", "vender", "venda", "fiz", "foi",
+      "lance", "lancar", "lancamento", "registrar", "registra", "registre",
+      "despesa", "despesas", "receita", "receitas", "saida", "entrada", "entradas",
+      "pix", "transferencia", "categoria", "categorias", "tipo", "debito", "credito",
+      "assinei", "assinar", "contratei", "contratar", "renovei", "abasteci", "abastecer",
+      "debitaram", "debitado", "descontaram", "descontado", "cobraram", "cobrado",
+      "cobrou", "me cobraram", "salario", "salarios", "rendimento", "rendimentos",
+      "dividendos", "proventos", "reembolso", "estorno", "cashback", "restituicao",
+      "aposentadoria", "pensao", "beneficio", "bonus", "comissao", "adiantamento",
+      "freelance", "real", "reais", "r$", "centavo", "centavos", "de", "do", "da",
+      "dos", "das", "no", "na", "nos", "nas", "em", "com", "para", "pra", "por",
+      "a", "o", "as", "os", "um", "uma", "uns", "umas", "hoje", "ontem", "anteontem",
+      "amanha", "e", "cartao", "valor", "quantia", "total"
     )
     val words = raw.replace(Regex("[.,!?;:]"), " ").trim().split(Regex("\\s+")).filter { it.isNotBlank() }
     val kept = words.filter { original ->
