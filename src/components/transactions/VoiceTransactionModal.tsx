@@ -52,7 +52,6 @@ export function VoiceTransactionModal({
   const colors = useColors();
   const [listening, setListening] = useState(false);
   const [transcript, setTranscript] = useState('');
-  const voiceDraftPreview = transcript ? parseVoiceTransactionCommand(transcript) : null;
   const [error, setError] = useState<string | null>(null);
 
   useSpeechRecognitionEvent('start', () => {
@@ -112,12 +111,111 @@ export function VoiceTransactionModal({
         contextualStrings: [
           'CifraWealth',
           'PIX',
+          'receita',
+          'despesa',
+          'gastei',
+          'paguei',
+          'comprei',
+          'assinei',
+          'abasteci',
+          'recebi',
+          'ganhei',
+          'caiu na conta',
+          'transferência recebida',
+          'transferência enviada',
           'salário',
+          'décimo terceiro',
+          'adiantamento',
+          'bônus',
+          'comissão',
+          'rendimento',
+          'dividendos',
+          'reembolso',
+          'estorno',
+          'cashback',
           'supermercado',
-          'transporte',
-          'alimentação',
-          'conta de luz',
+          'mercado',
+          'feira',
+          'hortifruti',
+          'açougue',
+          'padaria',
+          'restaurante',
+          'lanchonete',
+          'almoço',
+          'jantar',
+          'café',
+          'marmita',
+          'iFood',
+          'delivery',
+          'Uber',
+          '99',
+          'táxi',
+          'ônibus',
+          'metrô',
+          'gasolina',
+          'combustível',
+          'estacionamento',
+          'pedágio',
           'aluguel',
+          'condomínio',
+          'conta de luz',
+          'conta de água',
+          'energia',
+          'gás',
+          'internet',
+          'IPTU',
+          'IPVA',
+          'farmácia',
+          'remédio',
+          'medicamento',
+          'consulta médica',
+          'dentista',
+          'exame',
+          'plano de saúde',
+          'terapia',
+          'escola',
+          'faculdade',
+          'SENAI',
+          'curso',
+          'mensalidade',
+          'livro',
+          'material escolar',
+          'cinema',
+          'Netflix',
+          'Spotify',
+          'streaming',
+          'show',
+          'ingresso',
+          'viagem',
+          'hotel',
+          'passagem aérea',
+          'roupa',
+          'calçado',
+          'tênis',
+          'notebook',
+          'celular',
+          'presente',
+          'pet shop',
+          'ração',
+          'veterinário',
+          'banho e tosa',
+          'diarista',
+          'faxina',
+          'manutenção',
+          'conserto',
+          'assinatura',
+          'anuidade',
+          'imposto',
+          'taxa bancária',
+          'aplicação',
+          'investimento',
+          'CDB',
+          'Tesouro Direto',
+          'poupança',
+          'freelance',
+          'renda extra',
+          'venda',
+          'doação',
         ],
       });
     } catch {
@@ -206,20 +304,6 @@ export function VoiceTransactionModal({
             style={styles.useButton}
           />
 
-          {voiceDraftPreview ? (
-            <View style={{ borderRadius: 12, padding: 12, backgroundColor: colors.primaryLight, gap: 4 }}>
-              <Text style={{ color: colors.text, fontSize: 12, fontWeight: '800' }}>
-                Identificação sugerida
-              </Text>
-              <Text style={{ color: colors.textSecondary, fontSize: 13 }}>
-                Tipo: {voiceDraftPreview.tipo === 'receita' ? 'Receita' : 'Despesa'}
-                {voiceDraftPreview.categoriaSugerida ? ` · Categoria: ${voiceDraftPreview.categoriaSugerida}` : ''}
-              </Text>
-              <Text style={{ color: colors.textMuted, fontSize: 11 }}>
-                Confira a sugestão e ajuste a categoria antes de salvar.
-              </Text>
-            </View>
-          ) : null}
           <Text style={[styles.privacyNote, { color: colors.textMuted }]}>
             O reconhecimento usa o serviço de voz configurado no aparelho. O CifraWealth não envia gravações ao backend. Revise a descrição, o valor e a categoria antes de salvar.
           </Text>

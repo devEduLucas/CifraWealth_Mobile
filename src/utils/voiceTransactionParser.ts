@@ -1,11 +1,11 @@
-import type { CategoryType } from '../types';
+import type { Category, CategoryType } from '../types';
 
 export interface VoiceTransactionDraft {
   descricao: string;
   valor: number;
   tipo: CategoryType;
-  /** Categoria sugerida a partir das palavras reconhecidas; o usuário ainda revisa antes de salvar. */
-  categoriaSugerida?: string | null;
+  /** Frase original, mantida apenas no aparelho para melhorar a sugestão de categoria. */
+  transcricao: string;
 }
 
 export type VoiceTransactionParseResult =
@@ -59,47 +59,309 @@ const NUMBER_VALUES: Record<string, number> = {
   novecentos: 900,
 };
 
-const NUMBER_WORDS = new Set([...Object.keys(NUMBER_VALUES), 'mil', 'milhao', 'milhoes']);
+const SCALE_WORDS = new Set(['mil', 'milhao', 'milhoes']);
+const NUMBER_WORDS = new Set([...Object.keys(NUMBER_VALUES), ...SCALE_WORDS]);
 
+// Verbos e expressões que indicam dinheiro saindo da conta.
 const EXPENSE_ACTIONS = [
-  'gastei',
+  'transferencia enviada',
+  'pix enviado',
+  'passei no cartao',
+  'passei no debito',
+  'passei',
+  'fiz um pix',
+  'fiz pix',
+  'foi debitado',
+  'foi descontado',
+  'me cobraram',
+  'cobraram de mim',
   'paguei',
+  'pagar',
+  'pago',
+  'pagando',
+  'gastei',
+  'gastar',
+  'gasto',
   'comprei',
+  'comprar',
+  'compra',
+  'adquiri',
+  'adquirir',
+  'pedi',
+  'pedido',
   'desembolsei',
   'saquei',
   'retirei',
+  'retirar',
   'enviei',
+  'mandei',
   'transferi',
-  'pix enviado',
+  'debitaram',
+  'debitado',
+  'descontaram',
+  'descontado',
+  'cobraram',
+  'cobrado',
+  'cobrou',
+  'assinei',
+  'assinar',
+  'contratei',
+  'contratar',
+  'renovei',
+  'abasteci',
+  'abastecer',
   'despesa',
+  'despesas',
+  'saida',
   'compra',
+  'compras',
 ];
 
+// Verbos e expressões que indicam dinheiro entrando na conta.
 const INCOME_ACTIONS = [
+  'transferencia recebida',
+  'pix recebido',
+  'caiu na conta',
+  'depositaram para mim',
+  'deposito recebido',
+  'me pagaram',
+  'pagaram para mim',
+  'fui pago',
   'recebi',
+  'receber',
+  'recebimento',
   'ganhei',
+  'ganhar',
   'entrou',
   'depositaram',
-  'pix recebido',
-  'transferencia recebida',
-  'receita',
-  'salario',
-  'rendimento',
+  'depositado',
   'vendi',
+  'vender',
+  'venda recebida',
+  'receita',
+  'receitas',
+  'entrada',
+  'entradas',
 ];
 
+const INCOME_CONTEXT_WORDS = [
+  'salario', 'salarios', 'remuneracao', 'ordenado', 'holerite', 'contracheque',
+  'decimo terceiro', 'adiantamento', 'bonus', 'comissao', 'rendimento', 'rendimentos',
+  'juros recebidos', 'dividendo', 'dividendos', 'proventos', 'reembolso', 'estorno',
+  'cashback', 'restituicao', 'aposentadoria', 'pensao', 'beneficio', 'renda extra',
+  'freelance', 'aluguel recebido', 'venda recebida',
+];
+
+// Palavras de comando e conectivos retirados da descrição final.
+// A frase original continua disponível para procurar termos de categoria.
 const COMMAND_WORDS = new Set([
-  'eu', 'gastei', 'paguei', 'comprei', 'desembolsei', 'saquei', 'retirei',
-  'enviei', 'transferi', 'recebi', 'ganhei', 'entrou', 'depositaram',
-  'vendi', 'fiz', 'foi', 'lance', 'lancar', 'registrar', 'registra',
-  'despesa', 'receita', 'compra', 'pix', 'transferencia',
+  'eu', 'meu', 'minha', 'me', 'caiu', 'conta', 'contas',
+  ...EXPENSE_ACTIONS,
+  ...INCOME_ACTIONS,
+  'fiz', 'foi', 'passei', 'lance', 'lancar', 'lancamento', 'registrar', 'registra', 'registre',
+  'categoria', 'categorias', 'tipo',
+  'pix', 'transferencia', 'transferido', 'transferida', 'debito', 'credito',
   'real', 'reais', 'r$', 'centavo', 'centavos',
   'de', 'do', 'da', 'dos', 'das', 'no', 'na', 'nos', 'nas',
   'em', 'com', 'para', 'pra', 'por', 'a', 'o', 'as', 'os',
   'um', 'uma', 'uns', 'umas', 'hoje', 'ontem', 'anteontem',
+  'amanha', 'amanha', 'essa', 'este', 'esta', 'nesse', 'nessa',
   'mil', 'milhao', 'milhoes', 'e',
-  ...NUMBER_WORDS,
+  'cartao', 'credito', 'debito', 'cobrado', 'debitado', 'descontado',
+  'valor', 'quantia', 'total',
+  'favor', 'quero', 'preciso', 'pode', 'poderia',
 ]);
+
+const CATEGORY_FAMILIES: Array<{ aliases: string[]; keywords: string[] }> = [
+  {
+    aliases: ['alimentacao', 'alimentar', 'comida', 'mercado', 'supermercado', 'refeicao', 'restaurante', 'padaria', 'feira'],
+    keywords: [
+      'alimentacao', 'comida', 'supermercado', 'mercado', 'feira', 'hortifruti', 'sacolao',
+      'acougue', 'padaria', 'pao', 'restaurante', 'lanchonete', 'lanche', 'almoco', 'jantar',
+      'cafe', 'marmita', 'ifood', 'delivery', 'rappi', 'pizzaria', 'pizza', 'hamburguer',
+      'sushi', 'pastel', 'doces', 'doce', 'bebida', 'agua', 'sorvete', 'acai', 'refeicao',
+      'quitanda', 'mercearia', 'confeitaria', 'bolo', 'padoca', 'self service',
+    ],
+  },
+  {
+    aliases: ['transporte', 'mobilidade', 'combustivel', 'veiculo', 'carro', 'moto'],
+    keywords: [
+      'transporte', 'uber', '99', 'taxi', 'taxi', 'onibus', 'metro', 'trem', 'passagem',
+      'combustivel', 'gasolina', 'etanol', 'diesel', 'posto', 'abastecimento', 'estacionamento',
+      'pedagio', 'oficina', 'mecanico', 'lavagem', 'corrida', 'bilhete unico', 'transporte publico',
+      'aplicativo de transporte', 'moto', 'carro', 'pneu', 'oleo do carro', 'manutencao veicular',
+    ],
+  },
+  {
+    aliases: ['moradia', 'casa', 'habitacao', 'residencia', 'contas da casa'],
+    keywords: [
+      'moradia', 'aluguel', 'locacao', 'condominio', 'iptu', 'energia', 'conta de luz',
+      'luz', 'eletricidade', 'agua', 'conta de agua', 'gas', 'gas de cozinha', 'internet',
+      'moveis', 'reforma', 'encanador', 'eletricista', 'material de construcao', 'imovel',
+      'manutencao da casa', 'faxina', 'diarista',
+    ],
+  },
+  {
+    aliases: ['saude', 'medicina', 'cuidados medicos'],
+    keywords: [
+      'saude', 'farmacia', 'remedio', 'remedios', 'medicamento', 'medicamentos', 'medico',
+      'consulta', 'exame', 'dentista', 'hospital', 'terapia', 'psicologo', 'psicologa',
+      'clinica', 'plano de saude', 'convenio', 'fisioterapia', 'cirurgia', 'vacina', 'laboratorio',
+      'oculos', 'lente de contato',
+    ],
+  },
+  {
+    aliases: ['educacao', 'estudos', 'escola', 'faculdade', 'cursos'],
+    keywords: [
+      'educacao', 'escola', 'faculdade', 'senai', 'sesi', 'curso', 'cursos', 'mensalidade',
+      'matricula', 'livro', 'livros', 'material escolar', 'apostila', 'idioma', 'ingles',
+      'wizard', 'universidade', 'aula', 'aulas', 'certificado', 'treinamento',
+    ],
+  },
+  {
+    aliases: ['lazer', 'entretenimento', 'diversao'],
+    keywords: [
+      'lazer', 'cinema', 'filme', 'streaming', 'netflix', 'spotify', 'youtube premium',
+      'show', 'ingresso', 'parque', 'festa', 'entretenimento', 'teatro', 'game', 'jogo',
+      'videogame', 'bar', 'balada', 'passeio', 'evento', 'assinatura de streaming',
+    ],
+  },
+  {
+    aliases: ['compras', 'vestuario', 'roupas', 'eletronicos'],
+    keywords: [
+      'compras', 'roupa', 'roupas', 'camiseta', 'calca', 'vestido', 'calcado', 'tenis',
+      'sapato', 'eletronico', 'eletronicos', 'notebook', 'computador', 'celular', 'telefone',
+      'loja', 'shopping', 'acessorio', 'acessorios', 'presente', 'perfume', 'maquiagem',
+      'mochila', 'relogio', 'eletrodomestico',
+    ],
+  },
+  {
+    aliases: ['salario', 'remuneracao', 'trabalho', 'renda'],
+    keywords: [
+      'salario', 'holerite', 'contracheque', 'ordenado', 'remuneracao', 'pagamento mensal',
+      'folha de pagamento', 'pro labore', 'decimo terceiro', 'plr', 'adiantamento salarial',
+    ],
+  },
+  {
+    aliases: ['investimentos', 'investimento', 'aplicacoes', 'poupanca'],
+    keywords: [
+      'investimento', 'investimentos', 'aplicacao', 'aplicacoes', 'cdb', 'cdi', 'tesouro direto',
+      'tesouro', 'acao', 'acoes', 'fundos', 'fundo imobiliario', 'fiis', 'dividendo', 'dividendos',
+      'juros', 'rendimento', 'rendimentos', 'poupanca', 'renda fixa', 'renda variavel',
+      'cripto', 'criptomoeda', 'bitcoin', 'resgate',
+    ],
+  },
+  {
+    aliases: ['pets', 'pet', 'animais'],
+    keywords: [
+      'pet', 'pets', 'petshop', 'pet shop', 'cachorro', 'cachorros', 'gato', 'gatos',
+      'racao', 'veterinario', 'veterinaria', 'banho e tosa', 'tosa', 'areia de gato',
+      'vacina do pet', 'consulta veterinaria',
+    ],
+  },
+  {
+    aliases: ['servicos', 'servico', 'prestadores'],
+    keywords: [
+      'servico', 'servicos', 'faxina', 'diarista', 'conserto', 'manutencao', 'chaveiro',
+      'encanador', 'eletricista', 'costureira', 'pintor', 'marceneiro', 'instalacao',
+      'assistencia tecnica', 'mao de obra',
+    ],
+  },
+  {
+    aliases: ['impostos', 'tributos', 'taxas'],
+    keywords: [
+      'imposto', 'impostos', 'iptu', 'ipva', 'imposto de renda', 'irpf', 'tributo',
+      'tributos', 'das', 'mei', 'taxa', 'taxas', 'licenciamento', 'multa',
+    ],
+  },
+  {
+    aliases: ['assinaturas', 'assinatura', 'servicos digitais'],
+    keywords: [
+      'assinatura', 'assinaturas', 'mensalidade de aplicativo', 'plano anual', 'prime video',
+      'amazon prime', 'disney plus', 'hbo max', 'globoplay', 'icloud', 'google one',
+      'microsoft 365', 'adobe', 'canva pro', 'mensalidade digital',
+    ],
+  },
+  {
+    aliases: ['beleza', 'cuidados pessoais', 'estetica'],
+    keywords: [
+      'beleza', 'cabeleireiro', 'cabeleireira', 'salao', 'barbearia', 'corte de cabelo',
+      'manicure', 'pedicure', 'unha', 'estetica', 'cosmetico', 'cosmeticos', 'skincare',
+      'depilacao',
+    ],
+  },
+  {
+    aliases: ['viagem', 'turismo', 'hospedagem'],
+    keywords: [
+      'viagem', 'viajem', 'hotel', 'pousada', 'airbnb', 'hospedagem', 'passagem aerea',
+      'voo', 'aeroporto', 'bagagem', 'turismo', 'reserva de hotel', 'aluguel de carro',
+    ],
+  },
+  {
+    aliases: ['doacoes', 'caridade', 'contribuicoes'],
+    keywords: [
+      'doacao', 'doacoes', 'caridade', 'contribuicao', 'contribuicoes', 'instituicao',
+      'igreja', 'ong', 'campanha solidaria',
+    ],
+  },
+  {
+    aliases: ['bancos', 'tarifas bancarias', 'taxas bancarias'],
+    keywords: [
+      'tarifa bancaria', 'taxa bancaria', 'anuidade', 'manutencao de conta',
+      'taxa de cartao', 'juros do cartao', 'multa por atraso', 'iof',
+    ],
+  },
+  {
+    aliases: ['renda extra', 'freelance', 'servicos prestados'],
+    keywords: [
+      'freelance', 'freela', 'bico', 'trabalho extra', 'servico prestado',
+      'aula particular', 'consultoria', 'comissao', 'bonus', 'premiacao',
+    ],
+  },
+  {
+    aliases: ['reembolsos', 'reembolso', 'estornos'],
+    keywords: [
+      'reembolso', 'estorno', 'cashback', 'restituicao', 'devolucao', 'dinheiro devolvido',
+    ],
+  },
+];
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function containsPhrase(text: string, phrase: string): boolean {
+  const normalizedPhrase = normalize(phrase).trim().replace(/\s+/g, ' ');
+  if (!normalizedPhrase) return false;
+  const pattern = normalizedPhrase
+    .split(' ')
+    .map(escapeRegExp)
+    .join('\\s+');
+  return new RegExp(`(?:^|\\b)${pattern}(?:$|\\b)`).test(text);
+}
+
+function findActionIndex(transcript: string, actions: string[]): number {
+  const positions: number[] = [];
+
+  for (const action of actions) {
+    const pattern = action
+      .split(' ')
+      .map(escapeRegExp)
+      .join('\\s+');
+    const matcher = new RegExp(`\\b${pattern}\\b`, 'g');
+    let match: RegExpExecArray | null;
+
+    while ((match = matcher.exec(transcript)) !== null) {
+      const before = transcript.slice(Math.max(0, match.index - 12), match.index);
+      // "Não paguei" ou "não recebi" não devem classificar a frase.
+      if (/\bnao(?:\s+eu)?\s*$/.test(before)) continue;
+      positions.push(match.index);
+      break;
+    }
+  }
+
+  return positions.length > 0 ? Math.min(...positions) : -1;
+}
 
 function parseBrazilianNumber(raw: string, scaleWord?: string): number | null {
   let normalized = raw.trim().replace(/[R$\s]/gi, '');
@@ -147,23 +409,45 @@ function parsePortugueseNumberWords(tokens: string[]): number | null {
   return amount > 0 ? amount : null;
 }
 
+function parseCentavosAfterCurrency(transcript: string): number {
+  const tokens = transcript.split(/\s+/).map((token) => token.replace(/[.!?;:]+$/, ''));
+  const centsIndex = tokens.findIndex((token) => token === 'centavo' || token === 'centavos');
+  if (centsIndex <= 0) return 0;
+
+  let start = centsIndex - 1;
+  while (
+    start > 0 &&
+    (NUMBER_WORDS.has(tokens[start - 1] ?? '') || tokens[start - 1] === 'e')
+  ) {
+    start -= 1;
+  }
+
+  const amountTokens = tokens.slice(start, centsIndex).filter((token) => token !== 'e');
+  const numeric = amountTokens.length === 1 ? Number(amountTokens[0]) : NaN;
+  const cents = Number.isFinite(numeric) ? numeric : parsePortugueseNumberWords(amountTokens);
+  return cents !== null && cents > 0 && cents < 100 ? cents / 100 : 0;
+}
+
 function findAmount(transcript: string): number | null {
   const numericPattern = '(?:\\d{1,3}(?:\\.\\d{3})+(?:,\\d{1,2})?|\\d+(?:[,.]\\d{1,2})?)';
   const scalePattern = '(?:\\s*(mil|milhao|milhoes))?';
+  const cents = parseCentavosAfterCurrency(transcript);
 
   // A moeda explícita define qual número representa o valor: R$ 15,90 ou 15,90 reais.
   const currencyPrefix = transcript.match(
     new RegExp('\\br\\$\\s*(' + numericPattern + ')' + scalePattern + '\\b')
   );
   if (currencyPrefix?.[1]) {
-    return parseBrazilianNumber(currencyPrefix[1], currencyPrefix[2]);
+    const amount = parseBrazilianNumber(currencyPrefix[1], currencyPrefix[2]);
+    return amount === null ? null : amount + cents;
   }
 
   const currencySuffix = transcript.match(
     new RegExp('\\b(' + numericPattern + ')' + scalePattern + '\\s*(?:real|reais)\\b')
   );
   if (currencySuffix?.[1]) {
-    return parseBrazilianNumber(currencySuffix[1], currencySuffix[2]);
+    const amount = parseBrazilianNumber(currencySuffix[1], currencySuffix[2]);
+    return amount === null ? null : amount + cents;
   }
 
   const tokens = transcript
@@ -182,7 +466,8 @@ function findAmount(transcript: string): number | null {
     }
 
     const amountTokens = beforeCurrency.slice(start);
-    return parsePortugueseNumberWords(amountTokens);
+    const amount = parsePortugueseNumberWords(amountTokens);
+    return amount === null ? null : amount + cents;
   }
 
   // Sem marcador monetário, só usamos o número se a frase tiver exatamente um.
@@ -195,13 +480,6 @@ function findAmount(transcript: string): number | null {
   return parseBrazilianNumber(numericMatches[0][1], numericMatches[0][2]);
 }
 
-function findActionIndex(transcript: string, actions: string[]): number {
-  const positions = actions
-    .map((action) => transcript.indexOf(action))
-    .filter((position) => position >= 0);
-  return positions.length > 0 ? Math.min(...positions) : -1;
-}
-
 function extractDescription(rawTranscript: string): string {
   const rawWords = rawTranscript
     .replace(/[.,!?;:]/g, ' ')
@@ -212,7 +490,9 @@ function extractDescription(rawTranscript: string): string {
   const kept = rawWords.filter((word) => {
     const token = normalize(word).replace(/[.,!?;:]/g, '');
     if (!token || COMMAND_WORDS.has(token)) return false;
+    if (NUMBER_WORDS.has(token)) return false;
     if (/^\d+(?:[.,]\d+)?$/.test(token)) return false;
+    if (/^\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?$/.test(token)) return false;
     if (token === 'r$') return false;
     return true;
   });
@@ -222,11 +502,68 @@ function extractDescription(rawTranscript: string): string {
   return description.charAt(0).toLocaleUpperCase('pt-BR') + description.slice(1);
 }
 
+function categoryMatchesFamily(categoryName: string, aliases: string[]): boolean {
+  return aliases.some((alias) =>
+    categoryName === alias ||
+    categoryName.startsWith(alias + ' ') ||
+    categoryName.endsWith(' ' + alias) ||
+    categoryName.includes(' ' + alias + ' ') ||
+    (alias.length > 5 && alias.includes(categoryName))
+  );
+}
+
+/**
+ * Sugere somente categorias que já existem na conta e pertencem ao tipo detectado.
+ * Quando duas categorias combinam de forma parecida, não escolhe nenhuma automaticamente.
+ */
+export function suggestVoiceCategory(
+  transcript: string,
+  categories: Category[],
+  type: CategoryType
+): Category | null {
+  const signal = normalize(transcript).replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!signal) return null;
+
+  const candidates = categories
+    .filter((category) => category.tipo === type)
+    .map((category) => {
+      const categoryName = normalize(category.nome).replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
+      const categoryTokens = categoryName.split(' ').filter((token) => token.length > 2);
+      const signalTokens = new Set(signal.split(' ').filter((token) => token.length > 2));
+      let score = 0;
+
+      if (categoryName && containsPhrase(signal, categoryName)) score += 100;
+
+      const sharedTokens = categoryTokens.filter((token) => signalTokens.has(token));
+      score += sharedTokens.length * 12;
+
+      for (const family of CATEGORY_FAMILIES) {
+        if (!categoryMatchesFamily(categoryName, family.aliases)) continue;
+        const matched = family.keywords.filter((keyword) => containsPhrase(signal, keyword));
+        if (matched.length > 0) {
+          const longestMatch = Math.max(...matched.map((keyword) => keyword.length));
+          score += 26 + Math.min(matched.length - 1, 5) * 4 + Math.min(longestMatch / 18, 3);
+        }
+      }
+
+      return { category, score };
+    })
+    .sort((a, b) => b.score - a.score);
+
+  const best = candidates[0];
+  if (!best || best.score < 25) return null;
+
+  const runnerUp = candidates[1];
+  if (runnerUp && best.score - runnerUp.score < 7) return null;
+
+  return best.category;
+}
+
 /**
  * Interpreta uma frase curta em português brasileiro. O resultado é apenas um
  * rascunho: a tela de transações continua exigindo revisão e confirmação manual.
  */
-function parseVoiceTransactionCommandBase(rawTranscript: string): VoiceTransactionParseResult {
+export function parseVoiceTransactionCommand(rawTranscript: string): VoiceTransactionParseResult {
   const raw = rawTranscript.trim();
   if (!raw) {
     return { success: false, message: 'Não recebemos uma frase para interpretar. Tente falar novamente.' };
@@ -235,12 +572,16 @@ function parseVoiceTransactionCommandBase(rawTranscript: string): VoiceTransacti
   const transcript = normalize(raw).replace(/[!?;:]/g, ' ').replace(/\s+/g, ' ').trim();
   const expenseIndex = findActionIndex(transcript, EXPENSE_ACTIONS);
   const incomeIndex = findActionIndex(transcript, INCOME_ACTIONS);
+  const incomeContextIndex = findActionIndex(transcript, INCOME_CONTEXT_WORDS);
 
   if (expenseIndex >= 0 && incomeIndex >= 0) {
     return { success: false, message: 'Dite apenas uma movimentação por vez, indicando receita ou despesa.' };
   }
-  if (expenseIndex < 0 && incomeIndex < 0) {
-    return { success: false, message: 'Não identifiquei se a movimentação é uma receita ou uma despesa. Ex.: “gastei 32 reais no almoço”.' };
+  if (expenseIndex < 0 && incomeIndex < 0 && incomeContextIndex < 0) {
+    return {
+      success: false,
+      message: 'Não identifiquei se é uma receita ou uma despesa. Exemplos: “paguei 32 reais no almoço” ou “caiu 1.500 reais de salário”.',
+    };
   }
 
   const amount = findAmount(transcript);
@@ -259,170 +600,7 @@ function parseVoiceTransactionCommandBase(rawTranscript: string): VoiceTransacti
       descricao: description,
       valor: amount,
       tipo: expenseIndex >= 0 ? 'despesa' : 'receita',
+      transcricao: raw,
     },
-  };
-}
-
-type VoiceTransactionKind = 'receita' | 'despesa';
-
-function normalizeVoiceText(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/[\\u0300-\\u036f]/g, '')
-    .toLocaleLowerCase('pt-BR')
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim()
-    .replace(/\\s+/g, ' ');
-}
-
-function cueIsPresent(text: string, cue: string): boolean {
-  const normalizedCue = normalizeVoiceText(cue);
-  if (!normalizedCue) return false;
-  return ` ${text} `.includes(` ${normalizedCue} `);
-}
-
-function cueIsNegated(text: string, cue: string): boolean {
-  const normalizedCue = normalizeVoiceText(cue);
-  const index = text.indexOf(normalizedCue);
-  if (index < 0) return false;
-  const prefix = text.slice(Math.max(0, index - 28), index);
-  return /(?:^|\\s)(?:nao|nunca|jamais|sem)(?:\\s+\\w+){0,2}\\s*$/.test(prefix);
-}
-
-function countVoiceCues(text: string, cues: string[]): number {
-  return cues.reduce((score, cue) => {
-    if (!cueIsPresent(text, cue) || cueIsNegated(text, cue)) return score;
-    return score + (normalizeVoiceText(cue).includes(' ') ? 2 : 1);
-  }, 0);
-}
-
-const EXPENSE_VOICE_CUES = [
-  'gastei', 'gasto', 'gastar', 'paguei', 'pagar', 'pagando', 'comprei',
-  'comprar', 'compra', 'despesa', 'debitei', 'debito', 'saiu da conta',
-  'saiu', 'pix enviado', 'enviei pix', 'fiz um pix para', 'transferi',
-  'passei no cartao', 'cartao de credito', 'abasteci', 'abastecer',
-  'paguei o boleto', 'paguei a conta', 'fiz uma compra', 'contratei',
-  'assinei', 'renovei a assinatura', 'retirei dinheiro'
-];
-
-const INCOME_VOICE_CUES = [
-  'recebi', 'receber', 'entrou na conta', 'caiu na conta', 'entrou',
-  'ganhei', 'salario', 'folha de pagamento', 'holerite', 'ordenado',
-  'decimo terceiro', 'adiantamento salarial', 'pagamento recebido',
-  'pix recebido', 'recebi um pix', 'recebi pix', 'depositaram',
-  'deposito recebido', 'vendi', 'venda de produto', 'faturei',
-  'renda extra', 'fiz um freela', 'freela', 'freelancer',
-  'comissao recebida', 'dividendo', 'dividendos', 'rendimentos',
-  'juros recebidos', 'reembolso', 'estorno', 'cashback',
-  'aluguel recebido', 'recebi aluguel', 'prestacao de servico'
-];
-
-type VoiceCategoryRule = {
-  name: string;
-  kind: VoiceTransactionKind;
-  cues: string[];
-};
-
-const VOICE_CATEGORY_RULES: VoiceCategoryRule[] = [
-  {
-    name: 'Aluguel recebido', kind: 'receita',
-    cues: ['aluguel recebido', 'recebi aluguel', 'inquilino pagou', 'renda de aluguel']
-  },
-  {
-    name: 'Salário', kind: 'receita',
-    cues: ['salario', 'holerite', 'folha de pagamento', 'ordenado', 'decimo terceiro', 'adiantamento salarial', 'vale salarial']
-  },
-  {
-    name: 'Investimentos', kind: 'receita',
-    cues: ['dividendo', 'dividendos', 'rendimento', 'rendimentos', 'juros recebidos', 'rendimento da aplicacao', 'resgate de investimento', 'lucro de investimento']
-  },
-  {
-    name: 'Renda extra', kind: 'receita',
-    cues: ['freela', 'freelancer', 'bico', 'trabalho extra', 'servico prestado', 'prestacao de servico', 'comissao recebida', 'venda de produto', 'vendi', 'faturei', 'cliente pagou', 'honorario', 'cache']
-  },
-  {
-    name: 'Reembolsos', kind: 'receita',
-    cues: ['reembolso', 'estorno', 'cashback', 'restituicao', 'devolucao de compra', 'valor devolvido']
-  },
-  {
-    name: 'Alimentação', kind: 'despesa',
-    cues: ['almoco', 'jantar', 'cafe da manha', 'cafe', 'lanche', 'restaurante', 'lanchonete', 'padaria', 'mercado', 'supermercado', 'acougue', 'feira', 'hortifruti', 'marmita', 'delivery', 'ifood', 'rappi', 'pizza', 'pizzaria', 'hamburguer', 'pastel', 'sorvete', 'refeicao', 'comida', 'mercearia', 'pao', 'açougue']
-  },
-  {
-    name: 'Transporte', kind: 'despesa',
-    cues: ['uber', '99', 'taxi', 'onibus', 'metro', 'trem', 'combustivel', 'gasolina', 'etanol', 'diesel', 'abasteci', 'abastecimento', 'estacionamento', 'pedagio', 'passagem', 'transporte', 'corrida de aplicativo', 'bilhete unico', 'bilhete']
-  },
-  {
-    name: 'Moradia', kind: 'despesa',
-    cues: ['aluguel', 'condominio', 'conta de luz', 'conta de agua', 'conta de gas', 'energia eletrica', 'energia', 'luz', 'agua', 'gas de cozinha', 'iptu', 'reforma', 'manutencao da casa', 'internet residencial', 'encanador', 'eletricista']
-  },
-  {
-    name: 'Saúde', kind: 'despesa',
-    cues: ['farmacia', 'remedio', 'medicamento', 'consulta', 'medico', 'dentista', 'exame', 'hospital', 'plano de saude', 'terapia', 'psicologo', 'psicologa', 'vacina', 'laboratorio', 'clinica', 'oculos', 'fisioterapia']
-  },
-  {
-    name: 'Educação', kind: 'despesa',
-    cues: ['escola', 'faculdade', 'curso', 'aula', 'mensalidade escolar', 'mensalidade da faculdade', 'material escolar', 'apostila', 'livro', 'matricula', 'uniforme escolar', 'idioma', 'ingles', 'senai']
-  },
-  {
-    name: 'Lazer', kind: 'despesa',
-    cues: ['cinema', 'filme', 'show', 'teatro', 'ingresso', 'streaming', 'netflix', 'spotify', 'disney', 'youtube premium', 'passeio', 'viagem', 'hotel', 'hospedagem', 'bar', 'festa', 'parque', 'videogame', 'game', 'jogo', 'evento', 'ingresso']
-  },
-  {
-    name: 'Compras', kind: 'despesa',
-    cues: ['roupa', 'camiseta', 'calca', 'tenis', 'sapato', 'vestuario', 'acessorio', 'shopping', 'loja', 'eletronico', 'notebook', 'celular', 'computador', 'fone de ouvido', 'eletrodomestico']
-  },
-  {
-    name: 'Cuidados pessoais', kind: 'despesa',
-    cues: ['cabeleireiro', 'barbeiro', 'corte de cabelo', 'manicure', 'pedicure', 'salao', 'maquiagem', 'cosmetico', 'skincare', 'higiene pessoal', 'perfume']
-  },
-  {
-    name: 'Pets', kind: 'despesa',
-    cues: ['petshop', 'pet shop', 'racao', 'veterinario', 'banho e tosa', 'consulta veterinaria', 'areia de gato', 'brinquedo para cachorro']
-  },
-  {
-    name: 'Impostos e taxas', kind: 'despesa',
-    cues: ['ipva', 'iptu', 'imposto', 'taxa', 'tarifa', 'multa', 'anuidade', 'cartorio', 'juros do cartao']
-  },
-  {
-    name: 'Assinaturas', kind: 'despesa',
-    cues: ['assinatura', 'mensalidade do aplicativo', 'plano mensal', 'renovacao', 'netflix', 'spotify', 'disney plus', 'youtube premium']
-  }
-];
-
-function inferVoiceTransactionKind(text: string, fallback: VoiceTransactionKind): VoiceTransactionKind {
-  const incomeScore = countVoiceCues(text, INCOME_VOICE_CUES);
-  const expenseScore = countVoiceCues(text, EXPENSE_VOICE_CUES);
-  if (incomeScore > expenseScore) return 'receita';
-  if (expenseScore > incomeScore) return 'despesa';
-
-  // Quando a frase não contém um verbo inequívoco, categorias típicas ajudam
-  // a sugerir o tipo, sem alterar o comportamento de frases ambíguas.
-  const category = VOICE_CATEGORY_RULES.find(rule => rule.cues.some(cue => cueIsPresent(text, cue) && !cueIsNegated(text, cue)));
-  return category?.kind ?? fallback;
-}
-
-function inferVoiceCategory(text: string, kind: VoiceTransactionKind): string | null {
-  const normalized = normalizeVoiceText(text);
-  const match = VOICE_CATEGORY_RULES.find(rule =>
-    rule.kind === kind && rule.cues.some(cue => cueIsPresent(normalized, cue) && !cueIsNegated(normalized, cue))
-  );
-  return match?.name ?? null;
-}
-
-/**
- * Completa o rascunho com tipo e categoria sugeridos a partir de expressões em
- * português brasileiro. A sugestão nunca salva a movimentação por conta própria.
- */
-export function parseVoiceTransactionCommand(rawTranscript: string): VoiceTransactionParseResult {
-  const draft = parseVoiceTransactionCommandBase(rawTranscript);
-  if (!draft) return draft;
-  const normalized = normalizeVoiceText(rawTranscript);
-  const suggestedKind = inferVoiceTransactionKind(normalized, draft.tipo as VoiceTransactionKind);
-  const suggestedCategory = inferVoiceCategory(normalized, suggestedKind);
-  return {
-    ...draft,
-    tipo: suggestedKind,
-    categoriaSugerida: suggestedCategory,
   };
 }

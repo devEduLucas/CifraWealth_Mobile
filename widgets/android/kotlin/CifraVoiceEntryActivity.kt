@@ -96,7 +96,7 @@ class CifraVoiceEntryActivity : Activity() {
       setPadding(dp(8), dp(8), dp(8), dp(8))
     }
     logoFrame.addView(ImageView(this).apply {
-      setImageResource(R.drawable.cifra_brand_mark)
+      setImageResource(R.drawable.cifra_brand_mark_frontend)
       scaleType = ImageView.ScaleType.FIT_CENTER
       contentDescription = "Símbolo CifraWealth"
     }, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
@@ -114,7 +114,7 @@ class CifraVoiceEntryActivity : Activity() {
       Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
     )
     wordmark.setSpan(
-      ForegroundColorSpan(Color.rgb(96, 165, 250)),
+      ForegroundColorSpan(Color.rgb(20, 184, 166)),
       6,
       wordmark.length,
       Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
@@ -413,6 +413,30 @@ class CifraVoiceEntryActivity : Activity() {
         putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
         putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
         putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+          putStringArrayListExtra(
+            RecognizerIntent.EXTRA_BIASING_STRINGS,
+            arrayListOf(
+              "receita", "despesa", "gastei", "paguei", "comprei", "assinei", "abasteci",
+              "recebi", "ganhei", "caiu na conta", "pix recebido", "pix enviado",
+              "salário", "décimo terceiro", "adiantamento", "bônus", "comissão",
+              "rendimento", "dividendos", "reembolso", "estorno", "cashback",
+              "supermercado", "mercado", "feira", "hortifruti", "açougue", "padaria",
+              "restaurante", "lanchonete", "almoço", "jantar", "café", "marmita",
+              "iFood", "delivery", "Uber", "99", "táxi", "ônibus", "metrô",
+              "gasolina", "combustível", "estacionamento", "pedágio",
+              "aluguel", "condomínio", "conta de luz", "conta de água", "energia",
+              "farmácia", "remédio", "consulta médica", "dentista", "exame",
+              "escola", "faculdade", "SENAI", "curso", "mensalidade", "livro",
+              "cinema", "Netflix", "Spotify", "streaming", "show", "ingresso",
+              "viagem", "hotel", "passagem aérea", "roupa", "calçado", "tênis",
+              "notebook", "celular", "presente", "pet shop", "ração", "veterinário",
+              "diarista", "faxina", "manutenção", "conserto", "assinatura",
+              "imposto", "taxa bancária", "investimento", "CDB", "Tesouro Direto",
+              "poupança", "freelance", "renda extra", "venda", "doação"
+            )
+          )
+        }
       }
       speechRecognizer?.startListening(intent)
     } catch (_: SecurityException) {
@@ -618,16 +642,22 @@ class CifraVoiceEntryActivity : Activity() {
         reason = "As palavras da descrição combinam com o nome da categoria."
       }
 
-      val family = CATEGORY_KEYWORDS.entries.firstOrNull { entry ->
-        categoryTokens.any { it == entry.key || entry.value.contains(it) }
+      val families = CATEGORY_KEYWORDS.filter { entry ->
+        categoryTokens.any { token ->
+          token == entry.key ||
+            entry.value.any { keyword -> keyword == token || keyword.startsWith("$token ") || token.startsWith("$keyword ") }
+        }
       }
-      if (family != null) {
+      for (family in families) {
         val matchedKeywords = family.value.filter { keyword ->
           Regex("\\b" + Regex.escape(keyword) + "\\b").containsMatchIn(signal)
         }
         if (matchedKeywords.isNotEmpty()) {
-          score += 9 + (matchedKeywords.size - 1).coerceAtMost(3) * 2
-          reason = "Identifiquei palavras-chave relacionadas a " + category.nome + "."
+          val familyScore = 16 + (matchedKeywords.size - 1).coerceAtMost(5) * 3
+          if (familyScore > score) {
+            score = familyScore
+            reason = "Identifiquei palavras-chave relacionadas a " + category.nome + "."
+          }
         }
       }
 
@@ -636,8 +666,8 @@ class CifraVoiceEntryActivity : Activity() {
 
     val best = scores.firstOrNull() ?: return null
     val runnerUp = scores.getOrNull(1)
-    if (best.score < 8) return null
-    if (runnerUp != null && best.score - runnerUp.score < 3) return null
+    if (best.score < 16) return null
+    if (runnerUp != null && best.score - runnerUp.score < 6) return null
     return best
   }
 
@@ -1015,20 +1045,45 @@ class CifraVoiceEntryActivity : Activity() {
       .replace(Regex("\\s+"), " ")
       .trim()
     val expenseActions = listOf(
-      "gastei", "paguei", "comprei", "desembolsei", "saquei", "retirei",
-      "enviei", "transferi", "pix enviado", "despesa", "compra"
+      "transferencia enviada", "pix enviado", "fiz um pix", "fiz pix",
+      "passei no cartao", "passei no debito", "passei", "foi debitado", "foi descontado",
+      "paguei", "pagar", "pago", "pagando", "gastei", "gastar", "gasto",
+      "comprei", "comprar", "compra", "adquiri", "adquirir", "pedi", "pedido",
+      "desembolsei", "saquei", "retirei", "retirar", "enviei", "mandei", "transferi",
+      "debitaram", "debitado", "descontaram", "descontado", "cobraram", "cobrado",
+      "cobrou", "me cobraram", "assinei", "assinar", "contratei", "contratar",
+      "renovei", "abasteci", "abastecer", "despesa", "despesas", "saida", "compras"
     )
     val incomeActions = listOf(
-      "recebi", "ganhei", "entrou", "depositaram", "pix recebido",
-      "transferencia recebida", "receita", "salario", "rendimento", "vendi"
+      "transferencia recebida", "pix recebido", "caiu na conta", "depositaram para mim",
+      "deposito recebido", "me pagaram", "pagaram para mim", "fui pago", "recebi",
+      "receber", "recebimento", "ganhei", "ganhar", "entrou", "depositaram",
+      "depositado", "vendi", "vender", "venda recebida", "receita", "receitas",
+      "entrada", "entradas"
+    )
+    val incomeContextWords = listOf(
+      "salario", "salarios", "remuneracao", "ordenado", "holerite", "contracheque",
+      "decimo terceiro", "adiantamento", "bonus", "comissao", "rendimento", "rendimentos",
+      "juros recebidos", "dividendo", "dividendos", "proventos", "reembolso", "estorno",
+      "cashback", "restituicao", "aposentadoria", "pensao", "beneficio", "renda extra",
+      "freelance", "aluguel recebido", "venda recebida"
     )
     fun containsAction(actions: List<String>): Boolean =
-      actions.any { Regex("\\b" + Regex.escape(it) + "\\b").containsMatchIn(transcript) }
+      actions.any { action ->
+        val actionPattern = action.split(" ").joinToString("\\s+") { Regex.escape(it) }
+        Regex("\\b" + actionPattern + "\\b").findAll(transcript).any { match ->
+          val before = transcript.substring(0, match.range.first).takeLast(12)
+          !Regex("\\bnao(?:\\s+eu)?\\s*$").containsMatchIn(before)
+        }
+      }
 
     val expense = containsAction(expenseActions)
     val income = containsAction(incomeActions)
+    val incomeContext = containsAction(incomeContextWords)
     if (expense && income) return null to "Diga apenas uma movimentação por vez: receita ou despesa."
-    if (!expense && !income) return null to "Não identifiquei se é receita ou despesa. Ex.: “Gastei 32 reais no almoço”."
+    if (!expense && !income && !incomeContext) {
+      return null to "Não identifiquei se é receita ou despesa. Ex.: “Gastei 32 reais no almoço”."
+    }
 
     val amount = findAmount(transcript)
       ?: return null to "Não consegui identificar o valor. Diga números ou valores por extenso, seguidos de reais."
@@ -1044,11 +1099,18 @@ class CifraVoiceEntryActivity : Activity() {
   private fun findAmount(transcript: String): Double? {
     val numeric = """(?:\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[,.]\d{1,2})?)"""
     val scale = """(?:\s*(mil|milhao|milhoes))?"""
+    val spokenCents = parseCentavosAfterCurrency(transcript)
     val prefix = Regex("""\br\$\s*($numeric)$scale\b""").find(transcript)
-    if (prefix != null) return parseBrazilianNumber(prefix.groupValues[1], prefix.groupValues.getOrNull(2))
+    if (prefix != null) {
+      val amount = parseBrazilianNumber(prefix.groupValues[1], prefix.groupValues.getOrNull(2)) ?: return null
+      return amount + spokenCents
+    }
 
     val suffix = Regex("""\b($numeric)$scale\s*(?:real|reais)\b""").find(transcript)
-    if (suffix != null) return parseBrazilianNumber(suffix.groupValues[1], suffix.groupValues.getOrNull(2))
+    if (suffix != null) {
+      val amount = parseBrazilianNumber(suffix.groupValues[1], suffix.groupValues.getOrNull(2)) ?: return null
+      return amount + spokenCents
+    }
 
     val tokens = transcript.split(Regex("\\s+")).map { it.trimEnd('.', ',', '!', '?', ';', ':') }
     val currencyIndex = tokens.indexOfFirst { it == "real" || it == "reais" }
@@ -1062,12 +1124,31 @@ class CifraVoiceEntryActivity : Activity() {
         start--
       }
       val wordAmount = parsePortugueseNumberWords(tokens.subList(start, currencyIndex))
-      if (wordAmount != null) return wordAmount
+      if (wordAmount != null) return wordAmount + spokenCents
     }
 
     val matches = Regex("\\b($numeric)$scale\\b").findAll(transcript).toList()
     if (matches.size != 1) return null
-    return parseBrazilianNumber(matches[0].groupValues[1], matches[0].groupValues.getOrNull(2))
+    val amount = parseBrazilianNumber(matches[0].groupValues[1], matches[0].groupValues.getOrNull(2)) ?: return null
+    return amount + spokenCents
+  }
+
+  private fun parseCentavosAfterCurrency(transcript: String): Double {
+    val tokens = transcript.split(Regex("\\s+")).map { it.trimEnd('.', ',', '!', '?', ';', ':') }
+    val centsIndex = tokens.indexOfFirst { it == "centavo" || it == "centavos" }
+    if (centsIndex <= 0) return 0.0
+
+    var start = centsIndex - 1
+    while (start > 0 && (
+      NUMBER_WORDS.contains(tokens[start - 1]) || tokens[start - 1] == "e"
+    )) {
+      start--
+    }
+
+    val amountTokens = tokens.subList(start, centsIndex).filter { it != "e" }
+    val numeric = if (amountTokens.size == 1) amountTokens.first().toDoubleOrNull() else null
+    val cents = numeric ?: parsePortugueseNumberWords(amountTokens) ?: return 0.0
+    return if (cents > 0.0 && cents < 100.0) cents / 100.0 else 0.0
   }
 
   private fun parseBrazilianNumber(raw: String, scaleWord: String?): Double? {
@@ -1113,14 +1194,20 @@ class CifraVoiceEntryActivity : Activity() {
 
   private fun extractDescription(raw: String): String {
     val commandWords = setOf(
-      "eu", "gastei", "paguei", "comprei", "desembolsei", "saquei", "retirei",
-      "enviei", "transferi", "recebi", "ganhei", "entrou", "depositaram",
-      "vendi", "fiz", "foi", "lance", "lancar", "registrar", "registra",
-      "despesa", "receita", "compra", "pix", "transferencia", "categoria",
-      "real", "reais", "r$", "centavo", "centavos", "de", "do", "da", "dos",
-      "das", "no", "na", "nos", "nas", "em", "com", "para", "pra", "por",
-      "a", "o", "as", "os", "um", "uma", "uns", "umas", "hoje", "ontem",
-      "anteontem", "e"
+      "eu", "meu", "minha", "me", "gastei", "gastar", "gasto", "paguei", "pagar",
+      "pago", "pagando", "comprei", "comprar", "compra", "adquiri", "adquirir",
+      "pedi", "pedido", "desembolsei", "saquei", "retirei", "retirar", "enviei",
+      "mandei", "transferi", "recebi", "receber", "recebimento", "ganhei", "ganhar",
+      "entrou", "depositaram", "depositado", "vendi", "vender", "venda", "fiz", "foi", "passei",
+      "lance", "lancar", "lancamento", "registrar", "registra", "registre", "caiu", "conta", "contas",
+      "despesa", "despesas", "receita", "receitas", "saida", "entrada", "entradas",
+      "pix", "transferencia", "categoria", "categorias", "tipo", "debito", "credito",
+      "assinei", "assinar", "contratei", "contratar", "renovei", "abasteci", "abastecer",
+      "debitaram", "debitado", "descontaram", "descontado", "cobraram", "cobrado",
+      "cobrou", "me cobraram", "real", "reais", "r$", "centavo", "centavos", "de", "do", "da",
+      "dos", "das", "no", "na", "nos", "nas", "em", "com", "para", "pra", "por",
+      "a", "o", "as", "os", "um", "uma", "uns", "umas", "hoje", "ontem", "anteontem",
+      "amanha", "e", "cartao", "valor", "quantia", "total"
     )
     val words = raw.replace(Regex("[.,!?;:]"), " ").trim().split(Regex("\\s+")).filter { it.isNotBlank() }
     val kept = words.filter { original ->
@@ -1158,49 +1245,112 @@ class CifraVoiceEntryActivity : Activity() {
     private const val REQUEST_MICROPHONE = 7312
     private val CATEGORY_KEYWORDS = mapOf(
       "alimentacao" to setOf(
-        "alimentacao", "comida", "supermercado", "mercado", "padaria", "restaurante",
-        "lanchonete", "ifood", "delivery", "almoco", "jantar", "cafe", "lanche",
-        "acougue", "hortifruti", "pizzaria", "marmita"
+        "alimentacao", "alimentar", "comida", "mercado", "supermercado", "feira",
+        "hortifruti", "sacolao", "acougue", "padaria", "pao", "restaurante",
+        "lanchonete", "lanche", "almoco", "jantar", "cafe", "marmita", "ifood",
+        "delivery", "rappi", "pizzaria", "pizza", "hamburguer", "sushi", "pastel",
+        "doces", "bebida", "agua", "sorvete", "acai", "refeicao", "quitanda",
+        "mercearia", "confeitaria", "bolo", "self service"
       ),
       "transporte" to setOf(
-        "transporte", "uber", "99", "taxi", "gasolina", "combustivel", "posto",
-        "onibus", "metro", "estacionamento", "pedagio", "passagem", "aplicativo"
+        "transporte", "mobilidade", "uber", "99", "taxi", "onibus", "metro", "trem",
+        "passagem", "combustivel", "gasolina", "etanol", "diesel", "posto",
+        "abastecimento", "estacionamento", "pedagio", "oficina", "mecanico",
+        "lavagem", "corrida", "bilhete unico", "moto", "carro", "pneu",
+        "oleo do carro", "manutencao veicular"
       ),
       "moradia" to setOf(
-        "moradia", "casa", "aluguel", "condominio", "energia", "luz", "agua",
-        "gas", "internet", "moveis", "reforma", "manutencao"
+        "moradia", "casa", "habitacao", "residencia", "aluguel", "locacao",
+        "condominio", "iptu", "energia", "conta de luz", "luz", "eletricidade",
+        "agua", "conta de agua", "gas", "gas de cozinha", "internet", "moveis",
+        "reforma", "encanador", "eletricista", "material de construcao", "imovel",
+        "manutencao da casa", "faxina", "diarista"
       ),
       "saude" to setOf(
-        "saude", "farmacia", "remedio", "medico", "consulta", "exame", "dentista",
-        "hospital", "terapia", "plano", "clinica"
+        "saude", "medicina", "farmacia", "remedio", "remedios", "medicamento",
+        "medicamentos", "medico", "consulta", "exame", "dentista", "hospital",
+        "terapia", "psicologo", "psicologa", "clinica", "plano de saude",
+        "convenio", "fisioterapia", "cirurgia", "vacina", "laboratorio", "oculos",
+        "lente de contato"
       ),
       "educacao" to setOf(
-        "educacao", "escola", "faculdade", "curso", "mensalidade", "livro",
-        "material", "idioma", "universidade"
+        "educacao", "estudos", "escola", "faculdade", "universidade", "senai",
+        "sesi", "curso", "cursos", "mensalidade", "matricula", "livro", "livros",
+        "material escolar", "apostila", "idioma", "ingles", "wizard", "aula",
+        "aulas", "certificado", "treinamento"
       ),
       "lazer" to setOf(
-        "lazer", "cinema", "viagem", "passeio", "jogo", "streaming", "show",
-        "parque", "festa", "entretenimento"
+        "lazer", "entretenimento", "diversao", "cinema", "filme", "streaming",
+        "netflix", "spotify", "youtube premium", "show", "ingresso", "parque",
+        "festa", "teatro", "game", "jogo", "videogame", "bar", "balada",
+        "passeio", "evento", "assinatura de streaming"
       ),
       "compras" to setOf(
-        "compras", "roupa", "calcado", "tenis", "eletronico", "loja", "acessorio",
-        "presente", "shopping"
+        "compras", "vestuario", "roupas", "roupa", "camiseta", "calca", "vestido",
+        "calcado", "tenis", "sapato", "eletronico", "eletronicos", "notebook",
+        "computador", "celular", "telefone", "loja", "shopping", "acessorio",
+        "acessorios", "presente", "perfume", "maquiagem", "mochila", "relogio",
+        "eletrodomestico"
       ),
       "salario" to setOf(
-        "salario", "pagamento", "remuneracao", "pro labore", "holerite", "ordenado"
+        "salario", "salarios", "remuneracao", "ordenado", "holerite", "contracheque",
+        "pagamento mensal", "folha de pagamento", "pro labore", "decimo terceiro",
+        "plr", "adiantamento salarial"
       ),
       "investimentos" to setOf(
-        "investimentos", "investimento", "rendimento", "dividendo", "juros",
-        "aplicacao", "tesouro", "acao", "fundos"
+        "investimentos", "investimento", "aplicacao", "aplicacoes", "cdb", "cdi",
+        "tesouro", "tesouro direto", "acao", "acoes", "fundos", "fundo imobiliario",
+        "fiis", "dividendo", "dividendos", "juros", "rendimento", "rendimentos",
+        "poupanca", "renda fixa", "renda variavel", "cripto", "criptomoeda",
+        "bitcoin", "resgate"
       ),
       "pets" to setOf(
-        "pets", "pet", "cachorro", "gato", "racao", "veterinario", "banho", "tosa"
+        "pets", "pet", "petshop", "pet shop", "animais", "cachorro", "cachorros",
+        "gato", "gatos", "racao", "veterinario", "veterinaria", "banho e tosa",
+        "tosa", "areia de gato", "vacina do pet", "consulta veterinaria"
       ),
       "servicos" to setOf(
-        "servicos", "faxina", "diarista", "conserto", "manutencao", "assinatura"
+        "servicos", "servico", "prestadores", "faxina", "diarista", "conserto",
+        "manutencao", "chaveiro", "encanador", "eletricista", "costureira",
+        "pintor", "marceneiro", "instalacao", "assistencia tecnica", "mao de obra"
       ),
       "impostos" to setOf(
-        "impostos", "iptu", "ipva", "imposto", "taxa", "tributo"
+        "impostos", "tributos", "taxas", "iptu", "ipva", "imposto de renda",
+        "irpf", "imposto", "tributo", "das", "mei", "taxa", "licenciamento", "multa"
+      ),
+      "assinaturas" to setOf(
+        "assinaturas", "assinatura", "servicos digitais", "mensalidade de aplicativo",
+        "plano anual", "prime video", "amazon prime", "disney plus", "hbo max",
+        "globoplay", "icloud", "google one", "microsoft 365", "adobe", "canva pro",
+        "mensalidade digital"
+      ),
+      "beleza" to setOf(
+        "beleza", "cuidados pessoais", "estetica", "cabeleireiro", "cabeleireira",
+        "salao", "barbearia", "corte de cabelo", "manicure", "pedicure", "unha",
+        "cosmetico", "cosmeticos", "skincare", "depilacao"
+      ),
+      "viagem" to setOf(
+        "viagem", "turismo", "hospedagem", "hotel", "pousada", "airbnb",
+        "passagem aerea", "voo", "aeroporto", "bagagem", "reserva de hotel",
+        "aluguel de carro"
+      ),
+      "doacoes" to setOf(
+        "doacoes", "doacao", "caridade", "contribuicao", "contribuicoes",
+        "instituicao", "igreja", "ong", "campanha solidaria"
+      ),
+      "bancos" to setOf(
+        "bancos", "tarifas bancarias", "taxas bancarias", "tarifa bancaria",
+        "taxa bancaria", "anuidade", "manutencao de conta", "taxa de cartao",
+        "juros do cartao", "multa por atraso", "iof"
+      ),
+      "renda extra" to setOf(
+        "renda extra", "freelance", "freela", "bico", "trabalho extra",
+        "servico prestado", "aula particular", "consultoria", "comissao",
+        "bonus", "premiacao"
+      ),
+      "reembolsos" to setOf(
+        "reembolsos", "reembolso", "estornos", "estorno", "cashback",
+        "restituicao", "devolucao", "dinheiro devolvido"
       )
     )
     private val NUMBER_VALUES = mapOf(
