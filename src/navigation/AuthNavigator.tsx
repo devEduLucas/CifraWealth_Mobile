@@ -8,6 +8,7 @@ import { ForgotPasswordScreen } from '../screens/Auth/ForgotPasswordScreen';
 import { ResetPasswordScreen } from '../screens/Auth/ResetPasswordScreen';
 import { VerifyEmailScreen } from '../screens/Auth/VerifyEmailScreen';
 import { EmailConfirmedScreen } from '../screens/Auth/EmailConfirmedScreen';
+import { LegalInformationScreen } from '../screens/Auth/LegalInformationScreen';
 import { AuthThemeProvider } from '../theme/authTheme';
 
 const Stack = createNativeStackNavigator();
@@ -25,6 +26,7 @@ export function AuthNavigator() {
       <Stack.Navigator initialRouteName={onboarded ? 'Login' : 'Welcome'} screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
         <Stack.Screen name="Login" component={LoginScreen} />
         <Stack.Screen name="Register" component={RegisterScreen} />
+        <Stack.Screen name="LegalInformation" component={LegalInformationScreen} />
         <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
         <Stack.Screen name="ResetPassword" component={ResetPasswordScreen} />
         <Stack.Screen name="VerifyEmail" component={VerifyEmailScreen} />
