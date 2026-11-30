@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Mail, Lock, User as UserIcon } from 'lucide-react-native';
+import { Mail, Lock, User as UserIcon, Check } from 'lucide-react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useAuthTheme } from '../../theme/authTheme';
 import { AuthLayout } from '../../components/auth/AuthLayout';
 import { AuthInput } from '../../components/auth/AuthInput';
 import { AuthButton } from '../../components/auth/AuthButton';
@@ -13,9 +15,48 @@ interface RegisterScreenProps {
   navigation: any;
 }
 
-type FieldErrors = { nome?: string; email?: string; senha?: string; confirmar?: string };
+type FieldErrors = { nome?: string; email?: string; senha?: string; confirmar?: string; terms?: string };
 
 const MISMATCH_MESSAGE = 'As senhas não coincidem.';
+
+const styles = StyleSheet.create({
+  termsRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 11,
+    marginTop: 5,
+  },
+  checkbox: {
+    width: 20,
+    height: 20,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 1,
+  },
+  termsText: {
+    flex: 1,
+    fontSize: 12,
+    lineHeight: 19,
+  },
+  termsLink: {
+    fontWeight: '800',
+    textDecorationLine: 'underline',
+  },
+  termsError: {
+    fontSize: 11,
+    lineHeight: 16,
+    marginTop: -5,
+    marginLeft: 31,
+  },
+  googleConsentHint: {
+    fontSize: 11,
+    lineHeight: 16,
+    textAlign: 'center',
+    marginTop: 8,
+  },
+});
 
 export function RegisterScreen({ navigation }: RegisterScreenProps) {
   const [nome, setNome] = useState('');
@@ -24,11 +65,14 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
   const [senha, setSenha] = useState('');
   const [confirmSenha, setConfirmSenha] = useState('');
   const [confirmTouched, setConfirmTouched] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [termsTouched, setTermsTouched] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const redirectTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { palette: p } = useAuthTheme();
 
   useEffect(() => () => clearTimeout(redirectTimer.current), []);
 
@@ -50,11 +94,16 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
 
     if (!confirmSenha) nextErrors.confirmar = 'Confirme sua senha.';
     else if (confirmSenha !== senha) nextErrors.confirmar = MISMATCH_MESSAGE;
+    if (!termsAccepted) nextErrors.terms = 'Você precisa aceitar os Termos de Uso e a Política de Privacidade para continuar.';
 
     setErrors(nextErrors);
     setConfirmTouched(true);
     if (Object.keys(nextErrors).length > 0) {
-      setErrorMessage(missingRequired ? 'Por favor preencha nome, e-mail e senha.' : nextErrors.confirmar ?? null);
+      setErrorMessage(
+        missingRequired
+          ? 'Por favor preencha nome, e-mail e senha.'
+          : nextErrors.confirmar ?? nextErrors.terms ?? null
+      );
       return;
     }
 
@@ -162,9 +211,61 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
         error={confirmError}
       />
 
+      <View style={styles.termsRow}>
+        <TouchableOpacity
+          accessibilityRole="checkbox"
+          accessibilityLabel="Aceito os Termos de Uso e a Política de Privacidade"
+          accessibilityState={{ checked: termsAccepted }}
+          activeOpacity={0.8}
+          onPress={() => {
+            setTermsAccepted((current) => !current);
+            setTermsTouched(true);
+            if (!termsAccepted) {
+              setErrors((current) => ({ ...current, terms: undefined }));
+              setErrorMessage(null);
+            }
+          }}
+          style={[
+            styles.checkbox,
+            { borderColor: termsAccepted ? p.accent : p.surfaceBorder, backgroundColor: termsAccepted ? p.accent : p.surface },
+          ]}
+        >
+          {termsAccepted ? <Check size={14} color="#FFFFFF" strokeWidth={3} /> : null}
+        </TouchableOpacity>
+        <Text style={[styles.termsText, { color: p.textMuted }]}>
+          Aceito os{' '}
+          <Text
+            accessibilityRole="link"
+            onPress={() => navigation.navigate('LegalInformation', { kind: 'terms' })}
+            style={[styles.termsLink, { color: p.link }]}
+          >
+            Termos de Uso
+          </Text>
+          {' '}e{' '}
+          <Text
+            accessibilityRole="link"
+            onPress={() => navigation.navigate('LegalInformation', { kind: 'privacy' })}
+            style={[styles.termsLink, { color: p.link }]}
+          >
+            Política de Privacidade
+          </Text>
+          .
+        </Text>
+      </View>
+      {termsTouched && !termsAccepted ? (
+        <Text accessibilityRole="alert" style={[styles.termsError, { color: p.error }]}>
+          {errors.terms ?? 'É necessário aceitar os documentos para criar a conta.'}
+        </Text>
+      ) : null}
+
       <AuthButton title="Cadastrar" onPress={handleRegister} loading={loading} />
 
-      <GoogleAuthSection mode="signup" />
+      <GoogleAuthSection mode="signup" canContinue={termsAccepted} />
+      {!termsAccepted ? (
+        <Text style={[styles.googleConsentHint, { color: p.textMuted }]}>
+          Aceite os Termos de Uso e a Política de Privacidade para cadastrar com o Google.
+        </Text>
+      ) : null}
 
       <AuthFooterLink
         prompt="Já tem uma conta?"
