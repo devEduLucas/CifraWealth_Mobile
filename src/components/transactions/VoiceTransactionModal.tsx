@@ -52,6 +52,7 @@ export function VoiceTransactionModal({
   const colors = useColors();
   const [listening, setListening] = useState(false);
   const [transcript, setTranscript] = useState('');
+  const voiceDraftPreview = transcript ? parseVoiceTransactionCommand(transcript) : null;
   const [error, setError] = useState<string | null>(null);
 
   useSpeechRecognitionEvent('start', () => {
@@ -205,6 +206,20 @@ export function VoiceTransactionModal({
             style={styles.useButton}
           />
 
+          {voiceDraftPreview ? (
+            <View style={{ borderRadius: 12, padding: 12, backgroundColor: colors.primaryLight, gap: 4 }}>
+              <Text style={{ color: colors.text, fontSize: 12, fontWeight: '800' }}>
+                Identificação sugerida
+              </Text>
+              <Text style={{ color: colors.textSecondary, fontSize: 13 }}>
+                Tipo: {voiceDraftPreview.tipo === 'receita' ? 'Receita' : 'Despesa'}
+                {voiceDraftPreview.categoriaSugerida ? ` · Categoria: ${voiceDraftPreview.categoriaSugerida}` : ''}
+              </Text>
+              <Text style={{ color: colors.textMuted, fontSize: 11 }}>
+                Confira a sugestão e ajuste a categoria antes de salvar.
+              </Text>
+            </View>
+          ) : null}
           <Text style={[styles.privacyNote, { color: colors.textMuted }]}>
             O reconhecimento usa o serviço de voz configurado no aparelho. O CifraWealth não envia gravações ao backend. Revise a descrição, o valor e a categoria antes de salvar.
           </Text>
