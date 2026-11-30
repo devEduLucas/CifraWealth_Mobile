@@ -96,7 +96,7 @@ class CifraVoiceEntryActivity : Activity() {
       setPadding(dp(8), dp(8), dp(8), dp(8))
     }
     logoFrame.addView(ImageView(this).apply {
-      setImageResource(R.drawable.cifra_brand_mark)
+      setImageResource(R.drawable.cifra_brand_mark_frontend)
       scaleType = ImageView.ScaleType.FIT_CENTER
       contentDescription = "Símbolo CifraWealth"
     }, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
