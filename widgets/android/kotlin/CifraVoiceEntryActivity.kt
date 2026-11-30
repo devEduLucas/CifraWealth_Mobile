@@ -1099,11 +1099,18 @@ class CifraVoiceEntryActivity : Activity() {
   private fun findAmount(transcript: String): Double? {
     val numeric = """(?:\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[,.]\d{1,2})?)"""
     val scale = """(?:\s*(mil|milhao|milhoes))?"""
+    val spokenCents = parseCentavosAfterCurrency(transcript)
     val prefix = Regex("""\br\$\s*($numeric)$scale\b""").find(transcript)
-    if (prefix != null) return parseBrazilianNumber(prefix.groupValues[1], prefix.groupValues.getOrNull(2))
+    if (prefix != null) {
+      val amount = parseBrazilianNumber(prefix.groupValues[1], prefix.groupValues.getOrNull(2)) ?: return null
+      return amount + spokenCents
+    }
 
     val suffix = Regex("""\b($numeric)$scale\s*(?:real|reais)\b""").find(transcript)
-    if (suffix != null) return parseBrazilianNumber(suffix.groupValues[1], suffix.groupValues.getOrNull(2))
+    if (suffix != null) {
+      val amount = parseBrazilianNumber(suffix.groupValues[1], suffix.groupValues.getOrNull(2)) ?: return null
+      return amount + spokenCents
+    }
 
     val tokens = transcript.split(Regex("\\s+")).map { it.trimEnd('.', ',', '!', '?', ';', ':') }
     val currencyIndex = tokens.indexOfFirst { it == "real" || it == "reais" }
@@ -1117,12 +1124,30 @@ class CifraVoiceEntryActivity : Activity() {
         start--
       }
       val wordAmount = parsePortugueseNumberWords(tokens.subList(start, currencyIndex))
-      if (wordAmount != null) return wordAmount
+      if (wordAmount != null) return wordAmount + spokenCents
     }
 
     val matches = Regex("\\b($numeric)$scale\\b").findAll(transcript).toList()
     if (matches.size != 1) return null
     return parseBrazilianNumber(matches[0].groupValues[1], matches[0].groupValues.getOrNull(2))
+  }
+
+  private fun parseCentavosAfterCurrency(transcript: String): Double {
+    val tokens = transcript.split(Regex("\\s+")).map { it.trimEnd('.', ',', '!', '?', ';', ':') }
+    val centsIndex = tokens.indexOfFirst { it == "centavo" || it == "centavos" }
+    if (centsIndex <= 0) return 0.0
+
+    var start = centsIndex - 1
+    while (start > 0 && (
+      NUMBER_WORDS.contains(tokens[start - 1]) || tokens[start - 1] == "e"
+    )) {
+      start--
+    }
+
+    val amountTokens = tokens.subList(start, centsIndex).filter { it != "e" }
+    val numeric = if (amountTokens.size == 1) amountTokens.first().toDoubleOrNull() else null
+    val cents = numeric ?: parsePortugueseNumberWords(amountTokens) ?: return 0.0
+    return if (cents > 0.0 && cents < 100.0) cents / 100.0 else 0.0
   }
 
   private fun parseBrazilianNumber(raw: String, scaleWord: String?): Double? {
@@ -1172,7 +1197,7 @@ class CifraVoiceEntryActivity : Activity() {
       "pago", "pagando", "comprei", "comprar", "compra", "adquiri", "adquirir",
       "pedi", "pedido", "desembolsei", "saquei", "retirei", "retirar", "enviei",
       "mandei", "transferi", "recebi", "receber", "recebimento", "ganhei", "ganhar",
-      "entrou", "depositaram", "depositado", "vendi", "vender", "venda", "fiz", "foi",
+      "entrou", "depositaram", "depositado", "vendi", "vender", "venda", "fiz", "foi", "passei",
       "lance", "lancar", "lancamento", "registrar", "registra", "registre",
       "despesa", "despesas", "receita", "receitas", "saida", "entrada", "entradas",
       "pix", "transferencia", "categoria", "categorias", "tipo", "debito", "credito",
