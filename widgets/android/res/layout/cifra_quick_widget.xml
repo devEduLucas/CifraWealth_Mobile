@@ -25,7 +25,7 @@
                 android:layout_height="34dp"
                 android:contentDescription="Logo CifraWealth"
                 android:scaleType="fitCenter"
-                android:src="@drawable/cifra_brand_mark" />
+                android:src="@drawable/cifra_brand_mark_frontend" />
 
             <TextView
                 android:layout_width="wrap_content"
