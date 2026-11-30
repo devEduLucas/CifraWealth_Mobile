@@ -49,7 +49,7 @@ import { Category, Transaction, CategoryType } from '../../types';
 import { BankStatementImportModal } from '../../components/transactions/BankStatementImportModal';
 import { WidgetFavoritesModal } from '../../components/transactions/WidgetFavoritesModal';
 import { VoiceTransactionModal } from '../../components/transactions/VoiceTransactionModal';
-import type { VoiceTransactionDraft } from '../../utils/voiceTransactionParser';
+import { suggestVoiceCategory, type VoiceTransactionDraft } from '../../utils/voiceTransactionParser';
 import * as Crypto from 'expo-crypto';
 
 interface TransactionsScreenProps {
@@ -128,6 +128,7 @@ export function TransactionsScreen({ route, navigation }: TransactionsScreenProp
   const [newValor, setNewValor] = useState('');
   const [newTipo, setNewTipo] = useState<CategoryType>(route?.params?.filter === 'despesa' ? 'despesa' : 'receita');
   const [newCategoriaId, setNewCategoriaId] = useState<number | null>(null);
+  const [voiceCategoryHint, setVoiceCategoryHint] = useState<string | null>(null);
 
   const listRef = useRef<FlatList<Row>>(null);
   const categoryById = useMemo(() => new Map(categories.map((c) => [c.id_categoria, c])), [categories]);
@@ -278,13 +279,17 @@ export function TransactionsScreen({ route, navigation }: TransactionsScreenProp
 
   function handleVoiceDraft(draft: VoiceTransactionDraft) {
     // A fala apenas preenche o formulário; o usuário ainda revisa e confirma o lançamento.
+    // A categoria é sugerida a partir das palavras reconhecidas e das categorias da própria conta.
     quickRequestIdRef.current = null;
     quickRequestDateRef.current = null;
+    const suggestedCategory = suggestVoiceCategory(draft.transcricao, categories, draft.tipo);
     setQuickEntry(true);
     setModalError(null);
     setNewTipo(draft.tipo);
     setNewDescricao(draft.descricao);
     setNewValor(draft.valor.toFixed(2).replace('.', ','));
+    setNewCategoriaId(suggestedCategory?.id_categoria ?? null);
+    setVoiceCategoryHint(suggestedCategory?.nome ?? null);
     setVoiceCaptureVisible(false);
   }
 
@@ -861,6 +866,7 @@ export function TransactionsScreen({ route, navigation }: TransactionsScreenProp
                 onPress={() => {
                 quickRequestIdRef.current = null;
                 quickRequestDateRef.current = null;
+                setVoiceCategoryHint(null);
                 setNewTipo('receita');
               }}
               >
@@ -876,6 +882,7 @@ export function TransactionsScreen({ route, navigation }: TransactionsScreenProp
                 onPress={() => {
                 quickRequestIdRef.current = null;
                 quickRequestDateRef.current = null;
+                setVoiceCategoryHint(null);
                 setNewTipo('despesa');
               }}
               >
@@ -891,6 +898,7 @@ export function TransactionsScreen({ route, navigation }: TransactionsScreenProp
               onChangeText={(value) => {
                 quickRequestIdRef.current = null;
                 quickRequestDateRef.current = null;
+                setVoiceCategoryHint(null);
                 setNewDescricao(value);
               }}
             />
@@ -918,10 +926,16 @@ export function TransactionsScreen({ route, navigation }: TransactionsScreenProp
                     quickRequestIdRef.current = null;
                     quickRequestDateRef.current = null;
                     setNewCategoriaId(c.id_categoria);
+                    setVoiceCategoryHint(null);
                   }, c.id_categoria)
                 )
               )}
             </View>
+            {voiceCategoryHint ? (
+              <Text style={{ color: colors.textMuted, fontSize: 12, lineHeight: 17, marginTop: -spacing.xs }}>
+                Categoria sugerida pela sua fala: {voiceCategoryHint}. Confira antes de salvar.
+              </Text>
+            ) : null}
 
             <Button
               title="Salvar movimentação"
