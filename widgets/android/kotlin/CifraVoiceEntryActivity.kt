@@ -114,7 +114,7 @@ class CifraVoiceEntryActivity : Activity() {
       Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
     )
     wordmark.setSpan(
-      ForegroundColorSpan(Color.rgb(96, 165, 250)),
+      ForegroundColorSpan(Color.rgb(20, 184, 166)),
       6,
       wordmark.length,
       Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
