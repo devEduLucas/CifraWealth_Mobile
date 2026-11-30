@@ -275,15 +275,10 @@ function normalizeVoiceText(value: string): string {
     .replace(/\\s+/g, ' ');
 }
 
-function escapeVoiceRegExp(value: string): string {
-  return value.replace(/[.*+?^\\{\\}()|[\\]\\\\]/g, '\\\\$&');
-}
-
 function cueIsPresent(text: string, cue: string): boolean {
   const normalizedCue = normalizeVoiceText(cue);
   if (!normalizedCue) return false;
-  if (normalizedCue.includes(' ')) return text.includes(normalizedCue);
-  return new RegExp('(?:^|\\\\s)' + escapeVoiceRegExp(normalizedCue) + '(?:$|\\\\s)').test(text);
+  return ` ${text} `.includes(` ${normalizedCue} `);
 }
 
 function cueIsNegated(text: string, cue: string): boolean {
