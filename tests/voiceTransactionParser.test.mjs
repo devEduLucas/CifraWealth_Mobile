@@ -73,12 +73,36 @@ test('reconhece pagamento de conta como despesa e sugere moradia', () => {
   assert.equal(suggestion?.nome, 'Moradia');
 });
 
-test('reconhece salário recebido como receita', () => {
+test('reconhece salário recebido como receita e preserva a descrição', () => {
   const result = parseVoiceTransactionCommand('Caiu na minha conta R$ 2.350,00 do salário');
   assert.equal(result.success, true);
   if (!result.success) return;
   assert.equal(result.value.tipo, 'receita');
   assert.equal(result.value.valor, 2350);
+  assert.match(result.value.descricao.toLowerCase(), /salario/);
+});
+
+test('uma ação explícita de despesa prevalece sobre palavras de contexto de receita', () => {
+  const result = parseVoiceTransactionCommand('Paguei 1.200 reais de salário ao funcionário');
+  assert.equal(result.success, true);
+  if (!result.success) return;
+  assert.equal(result.value.tipo, 'despesa');
+  assert.match(result.value.descricao.toLowerCase(), /salario/);
+});
+
+test('preserva centavos falados com símbolo de moeda', () => {
+  const result = parseVoiceTransactionCommand('Paguei R$ 32 e cinquenta centavos no almoço');
+  assert.equal(result.success, true);
+  if (result.success) assert.equal(result.value.valor, 32.5);
+});
+
+test('preserva a descrição ao identificar uma despesa por cartão', () => {
+  const result = parseVoiceTransactionCommand('Passei 89,90 no Uber');
+  assert.equal(result.success, true);
+  if (result.success) {
+    assert.equal(result.value.tipo, 'despesa');
+    assert.match(result.value.descricao.toLowerCase(), /uber/);
+  }
 });
 
 test('reconhece corrida de aplicativo como despesa e sugere transporte', () => {
