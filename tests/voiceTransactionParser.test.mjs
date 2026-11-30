@@ -12,7 +12,15 @@ const compiled = ts.transpileModule(source, {
   },
 }).outputText;
 const parserUrl = 'data:text/javascript;base64,' + Buffer.from(compiled).toString('base64');
-const { parseVoiceTransactionCommand } = await import(parserUrl);
+const { parseVoiceTransactionCommand, suggestVoiceCategory } = await import(parserUrl);
+
+const category = (id_categoria, nome, tipo = 'despesa') => ({
+  id_categoria,
+  nome,
+  tipo,
+  icone: null,
+  cor: null,
+});
 
 test('preserva centavos em valores com vírgula brasileira', () => {
   const result = parseVoiceTransactionCommand('Gastei 32,50 reais no almoço');
@@ -50,4 +58,122 @@ test('aceita um único número quando a fala omite a palavra reais', () => {
 test('não adivinha o valor quando existem vários números sem marcador monetário', () => {
   const result = parseVoiceTransactionCommand('Gastei 2 cafés e 3 pães');
   assert.equal(result.success, false);
+});
+
+test('reconhece pagamento de conta como despesa e sugere moradia', () => {
+  const result = parseVoiceTransactionCommand('Paguei a conta de luz de R$ 145,90');
+  assert.equal(result.success, true);
+  if (!result.success) return;
+  assert.equal(result.value.tipo, 'despesa');
+  assert.equal(result.value.valor, 145.9);
+  const suggestion = suggestVoiceCategory(result.value.transcricao, [
+    category(1, 'Moradia'),
+    category(2, 'Alimentação'),
+  ], result.value.tipo);
+  assert.equal(suggestion?.nome, 'Moradia');
+});
+
+test('reconhece salário recebido como receita', () => {
+  const result = parseVoiceTransactionCommand('Caiu na minha conta R$ 2.350,00 do salário');
+  assert.equal(result.success, true);
+  if (!result.success) return;
+  assert.equal(result.value.tipo, 'receita');
+  assert.equal(result.value.valor, 2350);
+});
+
+test('reconhece corrida de aplicativo como despesa e sugere transporte', () => {
+  const result = parseVoiceTransactionCommand('Passei 89,90 no Uber');
+  assert.equal(result.success, true);
+  if (!result.success) return;
+  assert.equal(result.value.tipo, 'despesa');
+  const suggestion = suggestVoiceCategory(result.value.transcricao, [
+    category(1, 'Alimentação'),
+    category(2, 'Transporte'),
+  ], result.value.tipo);
+  assert.equal(suggestion?.nome, 'Transporte');
+});
+
+test('reconhece reembolso recebido como receita', () => {
+  const result = parseVoiceTransactionCommand('Recebi 350 reais de cashback');
+  assert.equal(result.success, true);
+  if (result.success) assert.equal(result.value.tipo, 'receita');
+});
+
+test('reconhece farmácia e remédios como saúde', () => {
+  const result = parseVoiceTransactionCommand('Comprei 2 caixas de remédio por 45 reais na farmácia');
+  assert.equal(result.success, true);
+  if (!result.success) return;
+  const suggestion = suggestVoiceCategory(result.value.transcricao, [
+    category(1, 'Saúde'),
+    category(2, 'Compras'),
+  ], result.value.tipo);
+  assert.equal(suggestion?.nome, 'Saúde');
+});
+
+test('combina reais e centavos ditados por extenso', () => {
+  const result = parseVoiceTransactionCommand('Gastei 32 reais e cinquenta centavos no almoço');
+  assert.equal(result.success, true);
+  if (result.success) assert.equal(result.value.valor, 32.5);
+});
+
+test('identifica pix enviado como despesa', () => {
+  const result = parseVoiceTransactionCommand('Fiz um pix de 75 reais para meu amigo');
+  assert.equal(result.success, true);
+  if (result.success) assert.equal(result.value.tipo, 'despesa');
+});
+
+test('identifica transferência recebida como receita', () => {
+  const result = parseVoiceTransactionCommand('Recebi uma transferência de 600 reais');
+  assert.equal(result.success, true);
+  if (result.success) assert.equal(result.value.tipo, 'receita');
+});
+
+test('ignora um verbo negado quando outra ação válida identifica o tipo', () => {
+  const result = parseVoiceTransactionCommand('Não paguei a conta, mas recebi 100 reais de salário');
+  assert.equal(result.success, true);
+  if (result.success) assert.equal(result.value.tipo, 'receita');
+});
+
+test('não classifica uma ação negada como movimentação', () => {
+  const result = parseVoiceTransactionCommand('Não comprei nada ontem');
+  assert.equal(result.success, false);
+});
+
+test('pede esclarecimento quando a frase contém receita e despesa', () => {
+  const result = parseVoiceTransactionCommand('Paguei 20 reais e recebi 30 reais');
+  assert.equal(result.success, false);
+  if (!result.success) assert.match(result.message, /uma movimentação por vez/i);
+});
+
+test('não sugere categorias de um tipo diferente', () => {
+  const result = parseVoiceTransactionCommand('Recebi 200 reais de comissão');
+  assert.equal(result.success, true);
+  if (!result.success) return;
+  const suggestion = suggestVoiceCategory(result.value.transcricao, [
+    category(1, 'Renda extra', 'receita'),
+    category(2, 'Transporte', 'despesa'),
+  ], result.value.tipo);
+  assert.equal(suggestion?.nome, 'Renda extra');
+});
+
+test('não escolhe automaticamente quando duas categorias da conta são igualmente prováveis', () => {
+  const result = parseVoiceTransactionCommand('Gastei 40 reais no restaurante');
+  assert.equal(result.success, true);
+  if (!result.success) return;
+  const suggestion = suggestVoiceCategory(result.value.transcricao, [
+    category(1, 'Alimentação'),
+    category(2, 'Mercado'),
+  ], result.value.tipo);
+  assert.equal(suggestion, null);
+});
+
+test('permite reconhecer uma categoria personalizada mencionada explicitamente', () => {
+  const result = parseVoiceTransactionCommand('Paguei 75 reais na categoria Cursos');
+  assert.equal(result.success, true);
+  if (!result.success) return;
+  const suggestion = suggestVoiceCategory(result.value.transcricao, [
+    category(1, 'Cursos'),
+    category(2, 'Alimentação'),
+  ], result.value.tipo);
+  assert.equal(suggestion?.nome, 'Cursos');
 });
