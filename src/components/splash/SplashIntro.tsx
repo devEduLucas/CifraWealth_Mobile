@@ -49,13 +49,17 @@ const after = (ms: number, animation: Animated.CompositeAnimation) =>
   Animated.sequence([Animated.delay(ms * PACE), animation]);
 
 // ---------- Logo ----------
+// Mesma geometria do símbolo oficial em CifraWealth_FrontEnd/public/logo-symbol.svg.
 const LOGO_PATH =
-  'M13 15C7.477 15 3 19.477 3 25s4.477 10 10 10c4.2 0 7.8-2.6 9.3-6.3l3.4-8.4c1.5-3.7 5.1-6.3 9.3-6.3 5.523 0 10 4.477 10 10s-4.477 10-10 10c-4.2 0-7.8-2.6-9.3-6.3l-3.4-8.4C21.3 15.6 17.7 13 13.5 13';
-const LOGO_SIZE = 120;
+  'M187 72 C150 48 105 62 85 96 C64 131 78 175 107 194 C140 215 174 204 198 180 C220 158 235 121 253 98 L282 143 C314 184 354 209 397 190 C433 172 459 143 445 108 C432 74 407 61 382 64 C339 63 310 107 282 143';
+const LOGO_VIEW_BOX = '40 24 448 224';
+const LOGO_WIDTH = 184;
+const LOGO_HEIGHT = 92;
+const LOGO_STROKE_WIDTH = 36;
 
 // ---------- Nome ----------
-const WORD = 'CifraWealth';
-const BOLD_CHARS = 5; // "Cifra" em negrito, "Wealth" mais leve
+const WORD = 'CIFRAWealth';
+const BOLD_CHARS = 5; // "CIFRA" em negrito, "Wealth" em tom teal
 
 // ---------- Ícones que surgem ao redor ----------
 interface IconSpec {
@@ -388,8 +392,15 @@ export function SplashIntro({ ready, onFinish, onExitStart }: SplashIntroProps) 
           ))}
           <Animated.View style={[styles.glow, { transform: [{ scale: glowScale }] }]} />
           <Animated.View style={{ transform: [{ scale: logoScale }] }}>
-            <Svg width={LOGO_SIZE} height={LOGO_SIZE} viewBox="0 0 48 48">
-              <Path d={LOGO_PATH} stroke={WHITE} strokeWidth={3.4} strokeLinecap="round" fill="none" />
+            <Svg width={LOGO_WIDTH} height={LOGO_HEIGHT} viewBox={LOGO_VIEW_BOX}>
+              <Path
+                d={LOGO_PATH}
+                stroke={WHITE}
+                strokeWidth={LOGO_STROKE_WIDTH}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                fill="none"
+              />
             </Svg>
           </Animated.View>
         </View>
@@ -403,7 +414,9 @@ export function SplashIntro({ ready, onFinish, onExitStart }: SplashIntroProps) 
                 style={[
                   styles.char,
                   i < BOLD_CHARS ? styles.charBold : styles.charLight,
+                  i >= BOLD_CHARS ? styles.charAccent : null,
                   {
+                    marginRight: i === BOLD_CHARS - 1 ? 8 : 0,
                     opacity: v.chars[i].interpolate({ inputRange: [0, 1], outputRange: [0.45, 1] }),
                     transform: [
                       { translateY: v.chars[i].interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) },
@@ -532,6 +545,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   char: { fontSize: 44, color: WHITE, letterSpacing: -1 },
   charBold: { fontWeight: '800' },
   charLight: { fontWeight: '400' },
+  charAccent: { color: MINT },
   tagline: {
     marginTop: 14,
     fontSize: 12,
