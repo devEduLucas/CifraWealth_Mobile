@@ -1067,7 +1067,7 @@ class CifraVoiceEntryActivity : Activity() {
     )
     fun containsAction(actions: List<String>): Boolean =
       actions.any { action ->
-        val actionPattern = action.split(" ").joinToString("\\\\s+") { Regex.escape(it) }
+        val actionPattern = action.split(" ").joinToString("\\s+") { Regex.escape(it) }
         Regex("\\b" + actionPattern + "\\b").findAll(transcript).any { match ->
           val before = transcript.substring(0, match.range.first).takeLast(12)
           !Regex("\\bnao(?:\\s+eu)?\\s*$").containsMatchIn(before)
