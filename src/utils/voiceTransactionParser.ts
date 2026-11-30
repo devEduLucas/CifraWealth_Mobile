@@ -421,11 +421,21 @@ function parsePortugueseNumberWords(tokens: string[]): number | null {
 }
 
 function parseCentavosAfterCurrency(transcript: string): number {
-  const tokenMatch = transcript.match(/\b(?:e\s+)?([\w\s]+?)\s+centavos?\b/);
-  if (!tokenMatch?.[1]) return 0;
-  const tokens = tokenMatch[1].trim().split(/\s+/);
-  const numeric = tokens.length === 1 ? Number(tokens[0]) : NaN;
-  const cents = Number.isFinite(numeric) ? numeric : parsePortugueseNumberWords(tokens);
+  const tokens = transcript.split(/\s+/).map((token) => token.replace(/[.!?;:]+$/, ''));
+  const centsIndex = tokens.findIndex((token) => token === 'centavo' || token === 'centavos');
+  if (centsIndex <= 0) return 0;
+
+  let start = centsIndex - 1;
+  while (
+    start > 0 &&
+    (NUMBER_WORDS.has(tokens[start - 1] ?? '') || tokens[start - 1] === 'e')
+  ) {
+    start -= 1;
+  }
+
+  const amountTokens = tokens.slice(start, centsIndex).filter((token) => token !== 'e');
+  const numeric = amountTokens.length === 1 ? Number(amountTokens[0]) : NaN;
+  const cents = Number.isFinite(numeric) ? numeric : parsePortugueseNumberWords(amountTokens);
   return cents !== null && cents > 0 && cents < 100 ? cents / 100 : 0;
 }
 
