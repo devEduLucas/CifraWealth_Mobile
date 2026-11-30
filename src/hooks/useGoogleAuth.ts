@@ -14,9 +14,9 @@ const WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
 const IOS_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
 const ANDROID_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID;
 
-// No Android, o provider Google do Expo usa o redirect nativo
-// ${Application.applicationId}:/oauthredirect. O esquema do applicationId
-// está registrado no app.json; não sobrescreva com o esquema reverso do Client ID.
+// No Android, o provider Google do Expo deriva o redirect nativo do applicationId
+// (com.cifrawealth.app:/oauthredirect). Deixe redirectUri sem override para manter
+// o state da AuthSession associado ao callback que o Android realmente abre.
 
 const PLATFORM_CLIENT_ID = Platform.select({
   android: ANDROID_CLIENT_ID,
