@@ -1,13 +1,13 @@
 import React, { useId } from 'react';
-import { Platform } from 'react-native';
-import Svg, { Defs, LinearGradient, Stop, Path, Text as SvgText, TSpan } from 'react-native-svg';
+import { Platform, View } from 'react-native';
+import Svg, { Defs, LinearGradient, Path, Stop, Text as SvgText, TSpan } from 'react-native-svg';
 import { useColors } from '../../theme';
 
 interface LogoProps {
-  size?: number;        // altura do desenho em px
-  showSymbol?: boolean; // símbolo (infinito)
-  showText?: boolean;   // "CIFRA Wealth"
-  textColor?: string;   // cor de "CIFRA" (o "Wealth" usa o gradiente da marca)
+  size?: number;
+  showSymbol?: boolean;
+  showText?: boolean;
+  textColor?: string;
 }
 
 const FONT_FAMILY = Platform.select({
@@ -16,53 +16,66 @@ const FONT_FAMILY = Platform.select({
   default: 'sans-serif',
 });
 
-// Símbolo e gradiente idênticos ao Logo do FrontEnd (azul #2563EB → teal #14B8A6).
+// Mesma geometria e proporção do símbolo usado no CifraWealth Web.
+const BRAND_MARK_PATH =
+  'M187 72 C150 48 105 62 85 96 C64 131 78 175 107 194 C140 215 174 204 198 180 C220 158 235 121 253 98 L282 143 C314 184 354 209 397 190 C433 172 459 143 445 108 C432 74 407 61 382 64 C339 63 310 107 282 143';
+
+const BRAND_MARK_VIEW_BOX = '40 24 448 224';
+const BRAND_MARK_COLOR = '#0050FF';
+const BRAND_GRADIENT_START = '#2563EB';
+const BRAND_GRADIENT_END = '#14B8A6';
+
 export function Logo({ size = 40, showSymbol = true, showText = true, textColor }: LogoProps) {
   const colors = useColors();
   const labelColor = textColor ?? colors.text;
-  // IDs únicos por instância: o Stack mantém a tela anterior montada e IDs repetidos
-  // fariam o url(#id) apontar para o gradiente de uma tela oculta (ícone e "Wealth" somem).
-  const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
-  const iconGradient = `cwIcon${uid}`;
-  const textGradient = `cwText${uid}`;
-
-  const textStart = showSymbol ? 60 : 0;
-  const viewWidth = showText ? textStart + 200 : 48;
+  const gradientId = `cifraWealthText${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
 
   return (
-    <Svg width={(size * viewWidth) / 48} height={size} viewBox={`0 0 ${viewWidth} 48`}>
-      <Defs>
-        <LinearGradient id={iconGradient} x1="0" y1="24" x2="48" y2="24" gradientUnits="userSpaceOnUse">
-          <Stop offset="0" stopColor={colors.brandBlue} />
-          <Stop offset="1" stopColor={colors.brandTeal} />
-        </LinearGradient>
-        <LinearGradient
-          id={textGradient}
-          x1={textStart + 96}
-          y1="0"
-          x2={textStart + 186}
-          y2="0"
-          gradientUnits="userSpaceOnUse"
-        >
-          <Stop offset="0" stopColor={colors.brandBlue} />
-          <Stop offset="1" stopColor={colors.brandTeal} />
-        </LinearGradient>
-      </Defs>
-      {showSymbol && (
-        <Path
-          d="M13 15C7.477 15 3 19.477 3 25s4.477 10 10 10c4.2 0 7.8-2.6 9.3-6.3l3.4-8.4c1.5-3.7 5.1-6.3 9.3-6.3 5.523 0 10 4.477 10 10s-4.477 10-10 10c-4.2 0-7.8-2.6-9.3-6.3l-3.4-8.4C21.3 15.6 17.7 13 13.5 13"
-          stroke={`url(#${iconGradient})`}
-          strokeWidth={3.6}
-          strokeLinecap="round"
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: Math.max(5, size * 0.16) }}>
+      {showSymbol ? (
+        <Svg
+          width={Math.round(size * 1.6)}
+          height={size}
+          viewBox={BRAND_MARK_VIEW_BOX}
           fill="none"
-        />
-      )}
-      {showText && (
-        <SvgText x={textStart} y="33" fontSize="26" fontWeight="700" fontFamily={FONT_FAMILY}>
-          <TSpan fill={labelColor}>CIFRA </TSpan>
-          <TSpan fill={`url(#${textGradient})`}>Wealth</TSpan>
-        </SvgText>
-      )}
-    </Svg>
+          accessibilityLabel="Símbolo CifraWealth"
+        >
+          <Path
+            d={BRAND_MARK_PATH}
+            stroke={BRAND_MARK_COLOR}
+            strokeWidth={36}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            fill="none"
+          />
+        </Svg>
+      ) : null}
+
+      {showText ? (
+        <Svg
+          width={Math.round(size * 4.25)}
+          height={size}
+          viewBox="0 0 204 48"
+          accessibilityLabel="CIFRA Wealth"
+        >
+          <Defs>
+            <LinearGradient id={gradientId} x1="92" y1="0" x2="190" y2="0" gradientUnits="userSpaceOnUse">
+              <Stop offset="0" stopColor={BRAND_GRADIENT_START} />
+              <Stop offset="1" stopColor={BRAND_GRADIENT_END} />
+            </LinearGradient>
+          </Defs>
+          <SvgText
+            x="0"
+            y="33"
+            fontSize="26"
+            fontWeight="700"
+            fontFamily={FONT_FAMILY}
+          >
+            <TSpan fill={labelColor}>CIFRA </TSpan>
+            <TSpan fill={`url(#${gradientId})`}>Wealth</TSpan>
+          </SvgText>
+        </Svg>
+      ) : null}
+    </View>
   );
 }
