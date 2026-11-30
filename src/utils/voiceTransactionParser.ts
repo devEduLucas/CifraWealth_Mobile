@@ -4,6 +4,8 @@ export interface VoiceTransactionDraft {
   descricao: string;
   valor: number;
   tipo: CategoryType;
+  /** Categoria sugerida a partir das palavras reconhecidas; o usuário ainda revisa antes de salvar. */
+  categoriaSugerida?: string | null;
 }
 
 export type VoiceTransactionParseResult =
@@ -224,7 +226,7 @@ function extractDescription(rawTranscript: string): string {
  * Interpreta uma frase curta em português brasileiro. O resultado é apenas um
  * rascunho: a tela de transações continua exigindo revisão e confirmação manual.
  */
-export function parseVoiceTransactionCommand(rawTranscript: string): VoiceTransactionParseResult {
+function parseVoiceTransactionCommandBase(rawTranscript: string): VoiceTransactionParseResult {
   const raw = rawTranscript.trim();
   if (!raw) {
     return { success: false, message: 'Não recebemos uma frase para interpretar. Tente falar novamente.' };
@@ -258,5 +260,174 @@ export function parseVoiceTransactionCommand(rawTranscript: string): VoiceTransa
       valor: amount,
       tipo: expenseIndex >= 0 ? 'despesa' : 'receita',
     },
+  };
+}
+
+type VoiceTransactionKind = 'receita' | 'despesa';
+
+function normalizeVoiceText(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\\u0300-\\u036f]/g, '')
+    .toLocaleLowerCase('pt-BR')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .replace(/\\s+/g, ' ');
+}
+
+function escapeVoiceRegExp(value: string): string {
+  return value.replace(/[.*+?^\\{\\}()|[\\]\\\\]/g, '\\\\$&');
+}
+
+function cueIsPresent(text: string, cue: string): boolean {
+  const normalizedCue = normalizeVoiceText(cue);
+  if (!normalizedCue) return false;
+  if (normalizedCue.includes(' ')) return text.includes(normalizedCue);
+  return new RegExp('(?:^|\\\\s)' + escapeVoiceRegExp(normalizedCue) + '(?:$|\\\\s)').test(text);
+}
+
+function cueIsNegated(text: string, cue: string): boolean {
+  const normalizedCue = normalizeVoiceText(cue);
+  const index = text.indexOf(normalizedCue);
+  if (index < 0) return false;
+  const prefix = text.slice(Math.max(0, index - 28), index);
+  return /(?:^|\\s)(?:nao|nunca|jamais|sem)(?:\\s+\\w+){0,2}\\s*$/.test(prefix);
+}
+
+function countVoiceCues(text: string, cues: string[]): number {
+  return cues.reduce((score, cue) => {
+    if (!cueIsPresent(text, cue) || cueIsNegated(text, cue)) return score;
+    return score + (normalizeVoiceText(cue).includes(' ') ? 2 : 1);
+  }, 0);
+}
+
+const EXPENSE_VOICE_CUES = [
+  'gastei', 'gasto', 'gastar', 'paguei', 'pagar', 'pagando', 'comprei',
+  'comprar', 'compra', 'despesa', 'debitei', 'debito', 'saiu da conta',
+  'saiu', 'pix enviado', 'enviei pix', 'fiz um pix para', 'transferi',
+  'passei no cartao', 'cartao de credito', 'abasteci', 'abastecer',
+  'paguei o boleto', 'paguei a conta', 'fiz uma compra', 'contratei',
+  'assinei', 'renovei a assinatura', 'retirei dinheiro'
+];
+
+const INCOME_VOICE_CUES = [
+  'recebi', 'receber', 'entrou na conta', 'caiu na conta', 'entrou',
+  'ganhei', 'salario', 'folha de pagamento', 'holerite', 'ordenado',
+  'decimo terceiro', 'adiantamento salarial', 'pagamento recebido',
+  'pix recebido', 'recebi um pix', 'recebi pix', 'depositaram',
+  'deposito recebido', 'vendi', 'venda de produto', 'faturei',
+  'renda extra', 'fiz um freela', 'freela', 'freelancer',
+  'comissao recebida', 'dividendo', 'dividendos', 'rendimentos',
+  'juros recebidos', 'reembolso', 'estorno', 'cashback',
+  'aluguel recebido', 'recebi aluguel', 'prestacao de servico'
+];
+
+type VoiceCategoryRule = {
+  name: string;
+  kind: VoiceTransactionKind;
+  cues: string[];
+};
+
+const VOICE_CATEGORY_RULES: VoiceCategoryRule[] = [
+  {
+    name: 'Aluguel recebido', kind: 'receita',
+    cues: ['aluguel recebido', 'recebi aluguel', 'inquilino pagou', 'renda de aluguel']
+  },
+  {
+    name: 'Salário', kind: 'receita',
+    cues: ['salario', 'holerite', 'folha de pagamento', 'ordenado', 'decimo terceiro', 'adiantamento salarial', 'vale salarial']
+  },
+  {
+    name: 'Investimentos', kind: 'receita',
+    cues: ['dividendo', 'dividendos', 'rendimento', 'rendimentos', 'juros recebidos', 'rendimento da aplicacao', 'resgate de investimento', 'lucro de investimento']
+  },
+  {
+    name: 'Renda extra', kind: 'receita',
+    cues: ['freela', 'freelancer', 'bico', 'trabalho extra', 'servico prestado', 'prestacao de servico', 'comissao recebida', 'venda de produto', 'vendi', 'faturei', 'cliente pagou', 'honorario', 'cache']
+  },
+  {
+    name: 'Reembolsos', kind: 'receita',
+    cues: ['reembolso', 'estorno', 'cashback', 'restituicao', 'devolucao de compra', 'valor devolvido']
+  },
+  {
+    name: 'Alimentação', kind: 'despesa',
+    cues: ['almoco', 'jantar', 'cafe da manha', 'cafe', 'lanche', 'restaurante', 'lanchonete', 'padaria', 'mercado', 'supermercado', 'acougue', 'feira', 'hortifruti', 'marmita', 'delivery', 'ifood', 'rappi', 'pizza', 'pizzaria', 'hamburguer', 'pastel', 'sorvete', 'refeicao', 'comida', 'mercearia', 'pao', 'açougue']
+  },
+  {
+    name: 'Transporte', kind: 'despesa',
+    cues: ['uber', '99', 'taxi', 'onibus', 'metro', 'trem', 'combustivel', 'gasolina', 'etanol', 'diesel', 'abasteci', 'abastecimento', 'estacionamento', 'pedagio', 'passagem', 'transporte', 'corrida de aplicativo', 'bilhete unico', 'bilhete']
+  },
+  {
+    name: 'Moradia', kind: 'despesa',
+    cues: ['aluguel', 'condominio', 'conta de luz', 'conta de agua', 'conta de gas', 'energia eletrica', 'energia', 'luz', 'agua', 'gas de cozinha', 'iptu', 'reforma', 'manutencao da casa', 'internet residencial', 'encanador', 'eletricista']
+  },
+  {
+    name: 'Saúde', kind: 'despesa',
+    cues: ['farmacia', 'remedio', 'medicamento', 'consulta', 'medico', 'dentista', 'exame', 'hospital', 'plano de saude', 'terapia', 'psicologo', 'psicologa', 'vacina', 'laboratorio', 'clinica', 'oculos', 'fisioterapia']
+  },
+  {
+    name: 'Educação', kind: 'despesa',
+    cues: ['escola', 'faculdade', 'curso', 'aula', 'mensalidade escolar', 'mensalidade da faculdade', 'material escolar', 'apostila', 'livro', 'matricula', 'uniforme escolar', 'idioma', 'ingles', 'senai']
+  },
+  {
+    name: 'Lazer', kind: 'despesa',
+    cues: ['cinema', 'filme', 'show', 'teatro', 'ingresso', 'streaming', 'netflix', 'spotify', 'disney', 'youtube premium', 'passeio', 'viagem', 'hotel', 'hospedagem', 'bar', 'festa', 'parque', 'videogame', 'game', 'jogo', 'evento', 'ingresso']
+  },
+  {
+    name: 'Compras', kind: 'despesa',
+    cues: ['roupa', 'camiseta', 'calca', 'tenis', 'sapato', 'vestuario', 'acessorio', 'shopping', 'loja', 'eletronico', 'notebook', 'celular', 'computador', 'fone de ouvido', 'eletrodomestico']
+  },
+  {
+    name: 'Cuidados pessoais', kind: 'despesa',
+    cues: ['cabeleireiro', 'barbeiro', 'corte de cabelo', 'manicure', 'pedicure', 'salao', 'maquiagem', 'cosmetico', 'skincare', 'higiene pessoal', 'perfume']
+  },
+  {
+    name: 'Pets', kind: 'despesa',
+    cues: ['petshop', 'pet shop', 'racao', 'veterinario', 'banho e tosa', 'consulta veterinaria', 'areia de gato', 'brinquedo para cachorro']
+  },
+  {
+    name: 'Impostos e taxas', kind: 'despesa',
+    cues: ['ipva', 'iptu', 'imposto', 'taxa', 'tarifa', 'multa', 'anuidade', 'cartorio', 'juros do cartao']
+  },
+  {
+    name: 'Assinaturas', kind: 'despesa',
+    cues: ['assinatura', 'mensalidade do aplicativo', 'plano mensal', 'renovacao', 'netflix', 'spotify', 'disney plus', 'youtube premium']
+  }
+];
+
+function inferVoiceTransactionKind(text: string, fallback: VoiceTransactionKind): VoiceTransactionKind {
+  const incomeScore = countVoiceCues(text, INCOME_VOICE_CUES);
+  const expenseScore = countVoiceCues(text, EXPENSE_VOICE_CUES);
+  if (incomeScore > expenseScore) return 'receita';
+  if (expenseScore > incomeScore) return 'despesa';
+
+  // Quando a frase não contém um verbo inequívoco, categorias típicas ajudam
+  // a sugerir o tipo, sem alterar o comportamento de frases ambíguas.
+  const category = VOICE_CATEGORY_RULES.find(rule => rule.cues.some(cue => cueIsPresent(text, cue) && !cueIsNegated(text, cue)));
+  return category?.kind ?? fallback;
+}
+
+function inferVoiceCategory(text: string, kind: VoiceTransactionKind): string | null {
+  const normalized = normalizeVoiceText(text);
+  const match = VOICE_CATEGORY_RULES.find(rule =>
+    rule.kind === kind && rule.cues.some(cue => cueIsPresent(normalized, cue) && !cueIsNegated(normalized, cue))
+  );
+  return match?.name ?? null;
+}
+
+/**
+ * Completa o rascunho com tipo e categoria sugeridos a partir de expressões em
+ * português brasileiro. A sugestão nunca salva a movimentação por conta própria.
+ */
+export function parseVoiceTransactionCommand(rawTranscript: string): VoiceTransactionParseResult {
+  const draft = parseVoiceTransactionCommandBase(rawTranscript);
+  if (!draft) return draft;
+  const normalized = normalizeVoiceText(rawTranscript);
+  const suggestedKind = inferVoiceTransactionKind(normalized, draft.tipo as VoiceTransactionKind);
+  const suggestedCategory = inferVoiceCategory(normalized, suggestedKind);
+  return {
+    ...draft,
+    tipo: suggestedKind,
+    categoriaSugerida: suggestedCategory,
   };
 }
