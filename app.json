@@ -8,8 +8,7 @@
     "userInterfaceStyle": "automatic",
     "scheme": [
       "cifrawealth",
-      "com.cifrawealth.app",
-      "com.googleusercontent.apps.562450826110-farv4tu8mvvga5le9icv2kev91tp9obe"
+      "com.cifrawealth.app"
     ],
     "plugins": [
       [
@@ -18,7 +17,7 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#0A0F1D"
+          "backgroundColor": "#0050FF"
         }
       ],
       "./plugins/withCifraQuickWidget",
@@ -38,10 +37,10 @@
     "android": {
       "package": "com.cifrawealth.app",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png",
-        "backgroundColor": "#0A0F1D"
+        "foregroundImage": "./assets/splash-icon.png",
+        "backgroundImage": "./assets/adaptive-background.png",
+        "monochromeImage": "./assets/splash-icon.png",
+        "backgroundColor": "#0050FF"
       },
       "intentFilters": [
         {

@@ -1,5 +1,5 @@
 // Sobrepõe o app.json (o Expo/EAS passa o conteúdo dele em `config`): ícone, splash e favicon da marca.
-const MID = '#1D8EC8'; // meio do degradê da marca (azul → teal)
+const MID = '#0050FF'; // azul principal da identidade visual
 
 module.exports = ({ config }) => ({
   ...config,
@@ -22,9 +22,10 @@ module.exports = ({ config }) => ({
   android: {
     ...config.android,
     adaptiveIcon: {
-      foregroundImage: './assets/adaptive-icon.png',
+      foregroundImage: './assets/splash-icon.png',
       backgroundImage: './assets/adaptive-background.png',
+      monochromeImage: './assets/splash-icon.png',
     },
   },
-  web: { ...config.web, favicon: './assets/favicon.png' },
+  web: { ...config.web, favicon: './assets/icon.png' },
 });
