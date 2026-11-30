@@ -1205,7 +1205,7 @@ class CifraVoiceEntryActivity : Activity() {
       "entrou", "depositaram", "depositado", "vendi", "vender", "venda", "fiz", "foi", "passei",
       "lance", "lancar", "lancamento", "registrar", "registra", "registre", "caiu", "conta", "contas",
       "despesa", "despesas", "receita", "receitas", "saida", "entrada", "entradas",
-      "pix", "transferencia", "categoria", "categorias", "tipo", "debito", "credito",
+      "categoria", "categorias", "tipo", "debito", "credito",
       "assinei", "assinar", "contratei", "contratar", "renovei", "abasteci", "abastecer",
       "debitaram", "debitado", "descontaram", "descontado", "cobraram", "cobrado",
       "cobrou", "me cobraram", "real", "reais", "r$", "centavo", "centavos", "de", "do", "da",
