@@ -27,7 +27,7 @@ export function parseQuickEntryUrl(url: string | null): QuickAction | null {
 
   // Custom-scheme URLs expose the route as the host; path-only links are also supported.
   const route = (parsed.hostname || parsed.pathname)
-    .replace(/^\\/+|\\/+$/g, '')
+    .replace(/^\/+|\/+$/g, '')
     .toLowerCase();
 
   if (route === 'assistente-voz') {
