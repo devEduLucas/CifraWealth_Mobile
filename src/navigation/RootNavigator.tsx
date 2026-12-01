@@ -8,32 +8,7 @@ import { TabNavigator } from './TabNavigator';
 import { ThemeProvider, useTheme } from '../theme';
 import { PrivacyProvider } from '../hooks/usePrivacy';
 import { SplashIntro } from '../components/splash/SplashIntro';
-
-type QuickEntryType = 'receita' | 'despesa';
-type QuickAction = { kind: 'transaction'; tipo: QuickEntryType } | { kind: 'widget-favorites' } | { kind: 'voice-transaction' };
-
-function parseQuickEntryUrl(url: string | null): QuickAction | null {
-  if (!url) return null;
-  let parsed: URL;
-  try {
-    parsed = new URL(url);
-  } catch {
-    return null;
-  }
-  // Custom-scheme URLs expose the route as the host; path-only links are also supported.
-  const route = parsed.hostname || parsed.pathname.replace(/^\/+/, '');
-  if (route === 'assistente-voz' || route === '/assistente-voz') {
-    return { kind: 'voice-transaction' };
-  }
-  if (route === 'favoritos-widget' || route === '/favoritos-widget') {
-    return { kind: 'widget-favorites' };
-  }
-  if (route !== 'nova-transacao' && route !== '/nova-transacao') return null;
-  return {
-    kind: 'transaction',
-    tipo: parsed.searchParams.get('tipo') === 'receita' ? 'receita' : 'despesa',
-  };
-}
+import { parseQuickEntryUrl, type QuickAction } from './quickEntryLinks';
 
 export function RootNavigator() {
   return (
