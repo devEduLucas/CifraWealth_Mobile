@@ -1,6 +1,6 @@
 # Homologação Android MCP, voz e widget
 
-Este guia trata especificamente do **Android MCP (Jetpack AppFunctions)**. O projeto também prepara um **MCP Server** no backend para o Connected App multiplataforma do Gemini; a expansão do servidor depende da incorporação e implantação da PR do backend. São duas conexões diferentes e devem ser homologadas separadamente.
+Este guia trata especificamente do **Android MCP (Jetpack AppFunctions)**. O **MCP Server remoto do backend também já está implementado e implantado**, mas é cadastrado no Google como outro Connected App, do tipo MCP server. São duas conexões diferentes e devem ser homologadas separadamente.
 
 ## Não confundir as duas integrações
 
@@ -11,16 +11,48 @@ Este guia trata especificamente do **Android MCP (Jetpack AppFunctions)**. O pro
 
 O servidor MCP é chamado diretamente pelo Gemini e não depende da AppFunction Android. A AppFunction existente não deve ser ampliada para receber parâmetros financeiros: ela continua apenas abrindo a tela de voz, onde a pessoa revisa e salva a movimentação. A ajuda dentro do app descreve essa diferença para evitar que o usuário confunda os recursos.
 
-Este documento continua focado na homologação Android: AAB, Play Console, AppFunctions e o fluxo de voz/widget. Para o servidor MCP, siga o guia de publicação mantido no repositório Backend: `docs/gemini-connected-app-mcp.md`.
+Este documento continua focado na homologação Android: AAB, Play Console, AppFunctions e o fluxo de voz/widget. Para configurar e testar o servidor MCP remoto, siga o guia de publicação mantido no repositório Backend: `docs/gemini-connected-app-mcp.md`.
 
 ## Estado funcional já implementado
 
-- O app expõe a AppFunction Android openVoiceTransactionEntry. Ela abre cifrawealth://assistente-voz e não recebe nem devolve valores, descrições, categorias, saldos ou histórico.
+- O app expõe a AppFunction Android `openVoiceTransactionEntry`. Ela abre `cifrawealth://assistente-voz` e não recebe nem devolve valores, descrições, categorias, saldos ou histórico.
 - A fala é capturada pelo serviço de reconhecimento configurado no Android. O CifraWealth interpreta a frase no app, preenche um rascunho e exige que a pessoa revise e confirme o lançamento.
 - O widget Android exibe até quatro favoritos fixos. Um toque agenda o envio em segundo plano; o backend recupera o valor e a categoria do favorito salvo e valida seu fingerprint.
 - O envio do widget usa sessão própria, armazenamento cifrado com Android Keystore, WorkManager e chave de idempotência. A operação não depende de o usuário abrir o app depois do toque.
+- O MCP Server remoto oferece as ferramentas de categorias, criação de categorias e transações, consulta de transações e resumo financeiro. A disponibilidade no Gemini ainda depende da configuração, dos testes e da aprovação/publicação do Connected App do tipo MCP server no Google.
 
-**Limite importante:** atualmente o Gemini pode invocar a ação que abre a captura de voz no CifraWealth. Ele não cria nem salva a transação por conta própria; a revisão e o salvamento acontecem no app após a confirmação do usuário. O widget é um recurso Android separado, não uma AppFunction chamada pelo Gemini.
+**Limite importante:** atualmente a AppFunction Android pode abrir a captura de voz no CifraWealth. Ela não cria nem salva a transação por conta própria; a revisão e o salvamento acontecem no app após a confirmação do usuário. O widget é um recurso Android separado, não uma AppFunction chamada pelo Gemini.
+
+## Testes automatizados da integração Android MCP
+
+Na raiz do repositório, execute os testes de contrato e deep link:
+
+```bash
+npm ci
+npm run test:android-mcp
+```
+
+Para validar também o projeto nativo gerado pelo Expo e a compilação Android:
+
+```bash
+npx expo prebuild --platform android --no-install
+cd android
+./gradlew assembleDebug --no-daemon
+cd ..
+npm run test:android-mcp:build
+```
+
+No Windows PowerShell, use `android\\gradlew.bat assembleDebug --no-daemon` a partir da raiz, em vez do comando com `./gradlew`.
+
+A suíte verifica que:
+- `openVoiceTransactionEntry` não recebe parâmetros financeiros e retorna um `PendingIntent` imutável;
+- o destino do `PendingIntent` é `cifrawealth://assistente-voz`;
+- os links de voz, nova transação e favoritos são interpretados corretamente;
+- o prebuild registra o serviço AppFunctions, as permissões, os metadados e as dependências AndroidX/KSP.
+
+O GitHub Actions executa esses testes automaticamente em cada Pull Request e também compila o APK de debug.
+
+**Esses testes validam o lado Android do aplicativo. Eles não aprovam nem testam o Connected App MCP remoto do backend.** Para esse outro fluxo, use o modo de desenvolvedor do Gemini e a conta de teste configurada no Connected Console, conforme `docs/gemini-connected-app-mcp.md` no repositório Backend.
 
 ## Pré-requisitos no Google
 
@@ -49,7 +81,7 @@ Use o nome exato que será registrado no Connected Console. Os prompts abaixo us
 - Revisar descrição, valor, tipo e categoria antes de salvar.
 - Registrar receitas e despesas após a confirmação do usuário.
 
-Essas capacidades descrevem o fluxo do aplicativo. Não as apresente como três ferramentas independentes do Gemini: a AppFunction publicada hoje é openVoiceTransactionEntry, que abre a tela de voz.
+Essas capacidades descrevem o fluxo do aplicativo. Não as apresente como três ferramentas independentes do Gemini: a AppFunction publicada hoje é `openVoiceTransactionEntry`, que abre a tela de voz.
 
 **Prompts de exemplo (mínimo de três):**
 
