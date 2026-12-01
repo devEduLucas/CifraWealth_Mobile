@@ -54,6 +54,9 @@ jobs:
       - name: Voice parser tests
         run: npm run test:voice
 
+      - name: Android MCP and deep-link contract tests
+        run: npm run test:android-mcp
+
       - name: TypeScript
         run: npx tsc --noEmit
 
@@ -93,6 +96,9 @@ jobs:
         run: |
           chmod +x ./gradlew
           ./gradlew assembleDebug --no-daemon
+
+      - name: Validate generated AppFunctions registration
+        run: npm run test:android-mcp:build
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4

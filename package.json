@@ -7,7 +7,9 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "test:voice": "node --test tests/voiceTransactionParser.test.mjs"
+    "test:voice": "node --test tests/voiceTransactionParser.test.mjs",
+    "test:android-mcp": "node --test tests/quickEntryLinks.test.mjs tests/androidAppFunctions.test.mjs",
+    "test:android-mcp:build": "node --test tests/androidAppFunctionsBuild.test.mjs"
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.15",
