@@ -8,7 +8,7 @@ import { TabNavigator } from './TabNavigator';
 import { ThemeProvider, useTheme } from '../theme';
 import { PrivacyProvider } from '../hooks/usePrivacy';
 import { SplashIntro } from '../components/splash/SplashIntro';
-import { parseQuickEntryUrl, type QuickAction } from './quickEntryLinks';
+import { getQuickEntryNavigationParams, parseQuickEntryUrl, type QuickAction } from './quickEntryLinks';
 
 export function RootNavigator() {
   return (
@@ -63,21 +63,7 @@ function RootContent() {
   useEffect(() => {
     if (!isAuthenticated || !navigationReady || !pendingQuickAction || !navigationRef.isReady()) return;
 
-    if (pendingQuickAction.kind === 'widget-favorites') {
-      navigationRef.navigate('Transactions', { openWidgetFavorites: true });
-    } else if (pendingQuickAction.kind === 'voice-transaction') {
-      navigationRef.navigate('Transactions', {
-        openModal: true,
-        quickEntry: true,
-        openVoiceCapture: true,
-      });
-    } else {
-      navigationRef.navigate('Transactions', {
-        openModal: true,
-        quickEntry: true,
-        filter: pendingQuickAction.tipo,
-      });
-    }
+    navigationRef.navigate('Transactions', getQuickEntryNavigationParams(pendingQuickAction));
     setPendingQuickAction(null);
   }, [isAuthenticated, navigationReady, pendingQuickAction, navigationRef]);
   const { name, colors } = useTheme();
