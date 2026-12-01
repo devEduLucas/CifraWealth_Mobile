@@ -8,14 +8,14 @@ Esta integração é Android nativa (Jetpack AppFunctions). Não cria uma tela w
 
 ## Diferença entre Android MCP e o servidor MCP do CifraWealth
 
-O projeto CifraWealth prepara duas integrações diferentes com o Gemini, que não devem ser confundidas. A integração Android abaixo já está no aplicativo; a expansão MCP remota está sendo preparada separadamente no backend:
+O CifraWealth possui duas integrações diferentes com o Gemini, que não devem ser confundidas:
 
 - **Android MCP (AppFunctions):** pertence ao aplicativo Android e expõe somente `openVoiceTransactionEntry`, que abre a tela nativa de lançamento por voz. Não recebe valor, descrição, categoria, saldo ou histórico; o usuário revisa e salva dentro do app. Esta integração precisa do AAB, do Google Play e da configuração Android MCP no Connected Console.
-- **MCP Server (Connected App):** pertence ao backend e, depois de incorporado e publicado, será a integração multiplataforma. O Gemini chama diretamente `https://cifrawealth-backend.onrender.com/api/mcp` depois que cada pessoa conecta sua própria conta por OAuth. O servidor disponibiliza as ferramentas de categorias, criação de categorias e transações, consulta de transações e resumo financeiro. As criações exigem confirmação explícita. Esta integração não é implementada em Kotlin e não depende da AppFunction Android.
+- **MCP Server (Connected App):** pertence ao backend e já possui implementação e implantação. O Gemini chama diretamente `https://cifrawealth-backend.onrender.com/api/mcp` depois que o Connected App MCP Server estiver configurado e publicado. O servidor disponibiliza ferramentas para categorias, criação de categorias e transações, consulta de transações e resumo financeiro. As criações exigem confirmação explícita. Esta integração não é implementada em Kotlin e não depende da AppFunction Android.
 
-A interface de ajuda dentro do aplicativo explica as possibilidades e as diferenças dessas conexões. A disponibilidade do MCP Server depende da incorporação das alterações do backend, da implantação e da publicação do Connected App no Google; a presença do guia no app não significa que o serviço já esteja publicado.
+A interface de ajuda dentro do aplicativo explica as possibilidades e as diferenças dessas conexões. A disponibilidade do MCP Server no Gemini depende da configuração no Connected Console, do OAuth, da sincronização das ferramentas, dos testes e da aprovação/publicação pelo Google — não de uma chamada feita pelo aplicativo mobile.
 
-## Fluxo
+## Fluxo Android MCP
 
 1. O usuário pede ao Gemini para iniciar um lançamento no CifraWealth.
 2. O Gemini chama `openVoiceTransactionEntry`.
@@ -37,9 +37,22 @@ O reconhecimento de voz existente continua sendo executado pelo fluxo nativo do 
 - Gemini só descobre as funções depois que o Connected App Android MCP é cadastrado e publicado/ativado para os testadores no Google Connected Console.
 - Em Android anterior ao 16, o botão de lançamento por voz já existente dentro de Transações continua disponível; apenas a invocação por Gemini não fica disponível.
 
-## Verificação local
+## Testes automatizados e verificação local
 
-Depois de gerar e instalar um build Android no aparelho compatível:
+Na raiz do repositório:
+
+```bash
+npm run test:android-mcp
+npx expo prebuild --platform android --no-install
+cd android
+./gradlew assembleDebug --no-daemon
+cd ..
+npm run test:android-mcp:build
+```
+
+A suíte automatizada verifica o contrato sem parâmetros da AppFunction, o destino imutável, o roteamento dos deep links e o registro do serviço no AndroidManifest gerado.
+
+Depois de instalar um build Android em um aparelho compatível:
 
 ```bash
 adb shell cmd app_function list-app-functions --package com.cifrawealth.app
@@ -52,6 +65,8 @@ Para testar a navegação sem Gemini:
 ```bash
 adb shell am start -a android.intent.action.VIEW -d "cifrawealth://assistente-voz" com.cifrawealth.app
 ```
+
+Esses comandos validam a parte Android; a descoberta pelo Gemini exige que o Connected App Android MCP e as contas de teste estejam configurados no Google.
 
 ## Publicação e testes com Gemini
 
@@ -66,7 +81,6 @@ adb shell am start -a android.intent.action.VIEW -d "cifrawealth://assistente-vo
 - Criar ou salvar uma movimentação diretamente a partir de parâmetros financeiros enviados pelo Gemini.
 - A integração equivalente para Siri/iOS. Isso exigirá App Intents em uma etapa posterior.
 
-
 ## Guia de homologação
 
-Consulte [android-mcp-homologation.md](./android-mcp-homologation.md) para preparar o AAB, o Google Connected Console, os testadores e os testes finais do widget e da voz.
+Consulte [android-mcp-homologation.md](./android-mcp-homologation.md) para preparar o AAB, o Google Connected Console, os testadores e os testes finais do widget e da voz. Para o MCP Server remoto, consulte o arquivo `docs/gemini-connected-app-mcp.md` no repositório Backend.
