@@ -112,7 +112,7 @@ export function ReportsScreen({ navigation }: ReportsScreenProps) {
   const styles = useMemo(() => createStyles(colors), [colors]);
   const { hidden, toggleHidden, money } = usePrivacy();
 
-  const [periodKey, setPeriodKey] = useState<PeriodKey>('mes');
+  const [periodKey, setPeriodKey] = useState<PeriodKey>('6m');
   const [custom, setCustom] = useState<{ start: string; end: string; label: string } | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [tab, setTab] = useState<Tab>('geral');
