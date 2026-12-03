@@ -16,7 +16,7 @@
     "@react-navigation/bottom-tabs": "^6.5.20",
     "@react-navigation/native": "^6.1.17",
     "@react-navigation/native-stack": "^6.9.26",
-    "expo": "~58.1.0",
+    "expo": "~58.1.1",
     "expo-auth-session": "~58.0.20",
     "expo-crypto": "~58.0.9",
     "expo-document-picker": "~58.0.5",
