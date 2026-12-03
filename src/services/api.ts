@@ -415,8 +415,8 @@ export const api = {
   },
 
   // --- WIDGET / FAVORITOS DE LANÇAMENTO ---
-  async createWidgetSession(deviceId: string): Promise<{ token: string; expiresAt: string }> {
-    return request<{ token: string; expiresAt: string }>('/widgets/sessions', {
+  async createWidgetSession(deviceId: string): Promise<{ token: string; expiresAt: string | null }> {
+    return request<{ token: string; expiresAt: string | null }>('/widgets/sessions', {
       method: 'POST',
       body: JSON.stringify({ deviceId }),
     });

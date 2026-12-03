@@ -189,7 +189,7 @@ adb shell am start -W -a android.intent.action.VIEW -d "cifrawealth://nova-trans
 
 O widget agora oferece até quatro favoritos configuráveis. Cada favorito define nome curto, descrição, valor fixo, receita/despesa e categoria. Com a sessão do widget ativa, tocar em um favorito agenda a criação de uma transação confirmada por WorkManager, sem abrir a interface do app.
 
-**Segurança:** o app provisiona uma credencial exclusiva do widget (não é o JWT normal do login). O backend guarda apenas o hash e limita a credencial a registrar favoritos pertencentes à conta. O Android guarda o segredo e os dados do widget cifrados com AES-GCM usando chave Android Keystore. O logout revoga a sessão no servidor e limpa o segredo local.
+**Segurança:** o app provisiona uma credencial exclusiva do widget (não é o JWT normal do login). O backend guarda apenas o hash e limita a credencial às operações específicas do widget pertencentes à conta. A sessão não expira por inatividade: permanece válida mesmo que o app fique fechado por dias ou meses, até ser revogada no logout, na alteração das credenciais da conta (redefinição de senha ou vínculo inicial com Google) ou na exclusão da conta. O Android guarda o segredo e os dados do widget cifrados com AES-GCM usando chave Android Keystore. O logout revoga a sessão no servidor e limpa o segredo local.
 
 **Offline:** quando não há conexão, WorkManager aguarda conectividade e tenta novamente com backoff. A tarefa mantém o snapshot e a chave de idempotência da ação original. Se o favorito for editado antes da sincronização, o backend detecta a mudança e rejeita a ação em vez de registrar valores diferentes.
 
